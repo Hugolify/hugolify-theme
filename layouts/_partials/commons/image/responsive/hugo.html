@@ -8,6 +8,8 @@
       Retina is handled by the browser via DPR, so no explicit 2x/3x files are generated:
       the width ladder just needs to reach ~2x the largest render width. Variants larger than
       the source are skipped (no upscaling). AVIF is emitted since Hugo v0.162.0.
+      A remote image no provider reads is downloaded first (func/GetImageResource); one Hugo
+      cannot get or process is served as is, from its URL, without srcset.
 */}}
 {{- $file := .file -}}
 {{- $filter := .filter -}}
@@ -21,7 +23,7 @@
 {{- $srcset_avif := slice -}}
 
 {{- $image := false -}}
-{{- with $file -}}{{- $image = resources.Get . -}}{{- end -}}
+{{- with $file -}}{{- $image = partial "func/GetImageResource.html" . -}}{{- end -}}
 
 {{- if $image -}}
 
@@ -76,6 +78,11 @@
     {{- $image_height = $fallback.Height -}}
 
   {{- end -}}
+
+{{- else -}}
+
+  {{/*  Not found, not downloaded or not processable: the URL as is  */}}
+  {{- $image_desktop = $file -}}
 
 {{- end -}}
 

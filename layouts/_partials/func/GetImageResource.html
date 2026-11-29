@@ -1,0 +1,45 @@
+{{/* GetImageResource
+     The image behind a src, as a resource Hugo processes:
+     - an asset of the project (/images/uploads/photo.jpg), as resources.Get finds it
+     - a remote image (http, https or //), the URL of no provider the theme reads by URL
+       (func/GetImageParams): a bucket without an image service, an image inserted by its URL.
+       It is downloaded at build time (resources.GetRemote) and processed as an asset, so the site
+       serves its own resized copies, WebP and AVIF included. Hugo keeps the download in its
+       getresource cache, which never expires by default (caches.getresource.maxAge) and sits
+       under /opt/build/cache on Netlify, kept from one build to the next: each image is fetched
+       once, and an image replaced at the same URL keeps its old copy until that cache is cleared.
+
+     A remote SVG is not downloaded: it needs no processing. A remote file that cannot be
+     downloaded, or that Hugo cannot process (an unknown format, an error page), is not either,
+     with a warning (image-getremote). False then, and the caller serves the URL as is.
+
+     Param: string, the src
+     Returns: resource, or false
+*/}}
+{{- $src := . -}}
+{{- $image := false -}}
+{{- $url := cond (hasPrefix $src "//") (print "https:" $src) $src -}}
+
+{{- if or (hasPrefix $url "https://") (hasPrefix $url "http://") -}}
+  {{- if not (strings.HasSuffix (lower (urls.Parse $url).Path) ".svg") -}}
+    {{- with try (resources.GetRemote $url) -}}
+      {{- with .Err -}}
+        {{- warnidf "image-getremote" "Image %s not downloaded, served as is: %s" $url . -}}
+      {{- else with .Value -}}
+        {{- if reflect.IsImageResourceProcessable . -}}
+          {{/*  Published under /images/remote/, next to /images/uploads/, not at the root. Its name
+                holds a hash of the URL: two images of the same name never meet  */}}
+          {{- $image = resources.Copy (printf "images/remote/%s" (path.Base .Name)) . -}}
+        {{- else -}}
+          {{- warnidf "image-getremote" "Image %s is not an image Hugo processes (%s), served as is" $url .MediaType.Type -}}
+        {{- end -}}
+      {{- else -}}
+        {{- warnidf "image-getremote" "Image %s not found, served as is" $url -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- else -}}
+  {{- $image = resources.Get $src -}}
+{{- end -}}
+
+{{- return $image -}}

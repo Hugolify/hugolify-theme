@@ -6,7 +6,8 @@
      - Unsplash: Imgix w/h, fit=max then fm (auto=format without a type)
      - Lorem Picsum: /<width>/<height>.<type> (JPEG without a type), the source ratio kept
      - Cloudflare (image.cloudflare): /cdn-cgi/image/ width/height, fit=scale-down then format
-     - Hugo: the asset resized, the format as a Resize option
+     - Hugo: the asset resized, the format as a Resize option; a remote image no provider reads is
+       downloaded first (func/GetImageResource), and served as is when Hugo cannot get or process it
 
      Param: dict { image (URL or asset path), size ("WxH", "Wx"), type (format, e.g. "webp", optional) }
      Returns: string, false when the asset is not found
@@ -54,8 +55,12 @@
       "format" $type
     ) -}}
   {{- else -}}
-    {{- with resources.GetMatch . -}}
+    {{- with partial "func/GetImageResource.html" . -}}
       {{- $image_src = (.Resize (printf "%s %s" $size $type)).RelPermalink -}}
+    {{- else -}}
+      {{- if or (hasPrefix . "http://") (hasPrefix . "https://") (hasPrefix . "//") -}}
+        {{- $image_src = . -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}

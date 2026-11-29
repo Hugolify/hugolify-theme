@@ -8,6 +8,8 @@
       The srcset + sizes variant (browser picks the width) is in ../responsive/.
 
       Hugo: files built at build time, a WebP <source> for each; an SVG is served as-is.
+      A remote image no provider reads is downloaded first (func/GetImageResource); one Hugo
+      cannot get or process is served as is, from its URL.
 */}}
 {{/*  Get params  */}}
 {{- $file := .file -}}
@@ -25,10 +27,12 @@
 {{- $image := false -}}
 {{- $image_sm := false -}}
 {{- with $file -}}
-  {{- $image = resources.Get . -}}
+  {{- $image = partial "func/GetImageResource.html" . -}}
   {{- if $file_mobile -}}
-    {{- $image_sm = resources.Get $file_mobile -}}
-  {{- else -}}
+    {{- $image_sm = partial "func/GetImageResource.html" $file_mobile -}}
+  {{- end -}}
+  {{/*  The mobile source falls back on the desktop one, missing or not given  */}}
+  {{- if not $image_sm -}}
     {{- $image_sm = $image -}}
   {{- end -}}
 {{- end -}}
@@ -106,13 +110,18 @@
       {{- $image_mobile_webp_2x = $image_mobile_webp_2x.RelPermalink -}}
       {{- $image_mobile_webp_3x = $image_mobile_webp_3x.RelPermalink -}}
 
-    {{- end -}} 
+    {{- end -}}
 
   {{- end -}}
 
+{{- else -}}
+
+  {{/*  Not found, not downloaded or not processable: the URL as is  */}}
+  {{- $image_desktop = $file -}}
+
 {{- end -}}
 
-{{- return dict  
+{{- return dict
   "image_desktop" $image_desktop 
   "image_desktop_webp" $image_desktop_webp
   "image_desktop_webp_2x" $image_desktop_webp_2x
