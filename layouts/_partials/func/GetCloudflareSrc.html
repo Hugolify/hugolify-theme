@@ -1,0 +1,51 @@
+{{/* GetCloudflareSrc
+     The URL of a Cloudflare variant, <zone>/cdn-cgi/image/<options>/<source>, the options:
+     - width / height, from `size` ("WxH" crops, "Wx" fits) or given apart. A crop is fit=crop
+       with the gravity (fills the box, never enlarges), else fit=scale-down (fits in the box,
+       never enlarges, the ratio kept)
+     - format=<format> when given, else format=auto (AVIF/WebP negotiated per browser)
+     - quality when image.quality is a number
+     - onerror=redirect: the source itself is served when the transformation fails
+     With `json`, the metadata of the source instead (format=json: its width and height).
+
+     Param: dict { cloudflare (func/GetCloudflareParams), size, width, height, crop (bool), format,
+            json (bool) }
+     Returns: string
+*/}}
+{{- $cloudflare := .cloudflare -}}
+{{- $width := .width -}}
+{{- $height := .height -}}
+{{- $crop := .crop -}}
+{{- with .size -}}
+  {{- $parts := split . "x" -}}
+  {{- $width = int (index $parts 0 | default 0) -}}
+  {{- $height = int (index $parts 1 | default 0) -}}
+  {{- $crop = partial "func/isCrop.html" . -}}
+{{- end -}}
+
+{{- $options := slice -}}
+{{- if .json -}}
+  {{- $options = slice "format=json" -}}
+{{- else -}}
+  {{- with $width -}}
+    {{- $options = $options | append (printf "width=%d" (int .)) -}}
+  {{- end -}}
+  {{- with $height -}}
+    {{- $options = $options | append (printf "height=%d" (int .)) -}}
+  {{- end -}}
+  {{- if $crop -}}
+    {{- $options = $options | append "fit=crop" -}}
+    {{- with $cloudflare.crop -}}
+      {{- $options = $options | append (printf "gravity=%s" .) -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $options = $options | append "fit=scale-down" -}}
+  {{- end -}}
+  {{- $options = $options | append (printf "format=%s" (.format | default "auto")) -}}
+  {{- with $cloudflare.quality -}}
+    {{- $options = $options | append (printf "quality=%v" .) -}}
+  {{- end -}}
+  {{- $options = $options | append "onerror=redirect" -}}
+{{- end -}}
+
+{{- return printf "%s/cdn-cgi/image/%s/%s" $cloudflare.zone (delimit $options ",") $cloudflare.source -}}

@@ -5,6 +5,7 @@
      - Cloudinary: w_/h_ then f_ between /upload/ and the file
      - Unsplash: Imgix w/h, fit=max then fm (auto=format without a type)
      - Lorem Picsum: /<width>/<height>.<type> (JPEG without a type), the source ratio kept
+     - Cloudflare (image.cloudflare): /cdn-cgi/image/ width/height, fit=scale-down then format
      - Hugo: the asset resized, the format as a Resize option
 
      Param: dict { image (URL or asset path), size ("WxH", "Wx"), type (format, e.g. "webp", optional) }
@@ -15,6 +16,7 @@
 {{- $image_src := false -}}
 
 {{- with .image -}}
+  {{- $cloudflare := partial "func/GetCloudflareParams.html" (dict "file" .) -}}
   {{- if or (in . "ucarecd.net") (in . "ucarecdn.com") -}}
     {{- $file := (partial "func/GetUploadcareFile.html" .).file -}}
     {{- $image_src = printf "%s-/resize/%s/" $file $size -}}
@@ -43,6 +45,14 @@
       {{- $resize := partial "func/GetPicsumSize.html" (dict "picsum" $picsum "size" $size) -}}
       {{- $image_src = partial "func/GetPicsumSrc.html" (dict "picsum" $picsum "width" $resize.width "height" $resize.height "format" ($type | default "jpg")) -}}
     {{- end -}}
+  {{- else if $cloudflare -}}
+    {{- $parts := split $size "x" -}}
+    {{- $image_src = partial "func/GetCloudflareSrc.html" (dict
+      "cloudflare" $cloudflare
+      "width" (int (index $parts 0 | default 0))
+      "height" (int (index $parts 1 | default 0))
+      "format" $type
+    ) -}}
   {{- else -}}
     {{- with resources.GetMatch . -}}
       {{- $image_src = (.Resize (printf "%s %s" $size $type)).RelPermalink -}}

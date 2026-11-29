@@ -4,19 +4,20 @@
 
      The anchors are Hugo's, in any case, plus faces:
 
-       anchor       hugo         uploadcare    cloudinary     unsplash (Imgix)
-       smart        smart        smart         g_auto         entropy
-       faces        smart        smart_faces   g_auto:face    faces
-       center       center       center        g_center       (empty, its default)
-       top          top          top           g_north        top
-       topleft      topleft      0p,0p         g_north_west   top,left
+       anchor       hugo         uploadcare    cloudinary     unsplash (Imgix)      cloudflare
+       smart        smart        smart         g_auto         entropy               auto
+       faces        smart        smart_faces   g_auto:face    faces                 face
+       center       center       center        g_center       (empty, its default)  (empty, its default)
+       top          top          top           g_north        top                   top
+       topleft      topleft      0p,0p         g_north_west   top,left              (x=0,y=0)
        …            (the same for topright, left, right, bottomleft, bottom, bottomright)
 
      Hugo reads its anchors in any case; they are given lowercased, as the configs write them, since
      the name of a processed image hashes the spec as written ("Center" would regenerate them all).
 
      A provider's own value goes through as is on that provider: Uploadcare smart_* and offsets
-     (30p,70p), Cloudinary g_*, Imgix edges, entropy, faces, focalpoint. On another provider it
+     (30p,70p), Cloudinary g_*, Imgix edges, entropy, faces, focalpoint, Cloudflare auto, face and
+     coordinates ((x=0.3,y=0.7)). On another provider it
      is read as the nearest anchor: words with face → faces, smart / auto / entropy → smart,
      top / north, bottom / south, left / west, right / east → the side or corner. Anything else
      (an offset off Uploadcare) gives no anchor.
@@ -24,7 +25,7 @@
      Picsum always cuts around the center: no anchor.
 
      Param: dict { crop (anchor, may be empty or false), provider (hugo, uploadcare, cloudinary,
-            unsplash, picsum) }
+            unsplash, picsum, cloudflare) }
      Returns: string, empty without an anchor: the provider's own default then applies.
 */}}
 {{- $value := "" -}}
@@ -41,6 +42,8 @@
     {{- $native = hasPrefix $raw "g_" -}}
   {{- else if eq $provider "unsplash" -}}
     {{- $native = in (slice "edges" "entropy" "faces" "focalpoint") $raw -}}
+  {{- else if eq $provider "cloudflare" -}}
+    {{- $native = or (in (slice "auto" "face") $raw) (findRE `^\(x=\d+(\.\d+)?,y=\d+(\.\d+)?\)$` $raw) -}}
   {{- end -}}
 
   {{- if $native -}}
@@ -83,6 +86,10 @@
         "smart" "entropy" "faces" "faces"
         "top" "top" "bottom" "bottom" "left" "left" "right" "right"
         "topleft" "top,left" "topright" "top,right" "bottomleft" "bottom,left" "bottomright" "bottom,right")
+      "cloudflare" (dict
+        "smart" "auto" "faces" "face"
+        "top" "top" "bottom" "bottom" "left" "left" "right" "right"
+        "topleft" "(x=0,y=0)" "topright" "(x=1,y=0)" "bottomleft" "(x=0,y=1)" "bottomright" "(x=1,y=1)")
     -}}
     {{- with $anchor -}}
       {{- with index $anchors $provider -}}

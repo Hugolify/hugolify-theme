@@ -15,6 +15,9 @@
   {{- else if in . "picsum.photos" -}}
     {{/*  Lorem Picsum stock photos, hotlinked by Sveltia CMS, sized by their URL  */}}
     {{- $provider = "picsum" -}}
+  {{- else if partial "func/GetCloudflareParams.html" (dict "file" .) -}}
+    {{/*  A zone where Cloudflare transforms images by URL (image.cloudflare), such as an R2 bucket  */}}
+    {{- $provider = "cloudflare" -}}
   {{- end -}}
   {{/*  Pick the strategy folder: responsive (srcset + sizes) or default (art-direction + DPR). */}}
   {{- $mode := cond $responsive "responsive" "default" -}}

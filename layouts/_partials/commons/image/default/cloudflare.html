@@ -1,0 +1,96 @@
+{{/*  Default image (fixed sizes, art direction) — Cloudflare.
+
+      Used by commons/image.html when the responsive mode is off: no `sizes` nor `widths` given, and
+      an eager image (lazy: false, e.g. the hero), a distinct mobile source (src_mobile) or a small
+      image whose requested width is below image.responsive_min_width (320 by default).
+      Each requested size (desktop, mobile) gives its own file, retina comes as 2x/3x density
+      variants, the mobile one is served under (max-width: 576px).
+      The srcset + sizes variant (browser picks the width) is in ../responsive/.
+
+      Cloudflare: the images of a zone that transforms them by URL (image.cloudflare), such as the
+      custom domain of an R2 bucket, resized on the fly (func/GetCloudflareSrc), format=auto
+      negotiating the format. Retina comes as variants of twice or three times the size, Cloudflare
+      capping dpr at 2; the desktop one with image.retina.desktop. An SVG is served as is.
+*/}}
+{{/*  Get params  */}}
+{{- $desktop_size := .desktop_size -}}
+{{- $desktop_size_2x := .desktop_size_2x -}}
+{{- $mobile_size := .mobile_size -}}
+{{- $mobile_size_2x := .mobile_size_2x -}}
+{{- $mobile_size_3x := .mobile_size_3x -}}
+
+{{/*  The zone and the path of the image, the anchor as a gravity  */}}
+{{- $cloudflare := partial "func/GetCloudflareParams.html" (dict "file" .file "crop" .crop) -}}
+{{/*  The mobile source: its own file with src_mobile (art direction), else the desktop one  */}}
+{{- $cloudflare_mobile := $cloudflare -}}
+{{- with .file_mobile -}}
+  {{- with partial "func/GetCloudflareParams.html" (dict "file" . "crop" $.crop) -}}
+    {{- $cloudflare_mobile = . -}}
+  {{- end -}}
+{{- end -}}
+
+{{/*  Return params  */}}
+{{- $image_desktop := .file -}}
+{{- $image_desktop_2x := false -}}
+{{- $image_mobile := false -}}
+{{- $image_mobile_2x := false -}}
+{{- $image_mobile_3x := false -}}
+{{- $image_width := false -}}
+{{- $image_height := false -}}
+
+{{- if not $cloudflare.is_svg -}}
+
+  {{/*  Intrinsic size (format=json)  */}}
+  {{- $size := partial "func/GetRemoteImageSize.html" (dict "url" (partial "func/GetCloudflareSrc.html" (dict "cloudflare" $cloudflare "json" true)) "provider" "cloudflare" "strict" true) -}}
+  {{- $image_width = $size.width -}}
+  {{- $image_height = $size.height -}}
+
+  {{/*  Return desktop image, with the size of the variant  */}}
+  {{- with $desktop_size -}}
+    {{- $image_desktop = partial "func/GetCloudflareSrc.html" (dict "cloudflare" $cloudflare "size" .) -}}
+    {{- with $desktop_size_2x -}}
+      {{- $image_desktop_2x = partial "func/GetCloudflareSrc.html" (dict "cloudflare" $cloudflare "size" .) -}}
+    {{- end -}}
+    {{/*  The size Cloudflare returns: the crop box, else the source fitted in w×h (fit=scale-down,
+          no upscaling)  */}}
+    {{- $parts := split . "x" -}}
+    {{- $w := int (index $parts 0 | default 0) -}}
+    {{- $h := int (index $parts 1 | default 0) -}}
+    {{- if partial "func/isCrop.html" . -}}
+      {{- $image_width = $w -}}
+      {{- $image_height = $h -}}
+    {{- else if and $image_width $image_height -}}
+      {{- $scale := 1.0 -}}
+      {{- with $w -}}
+        {{- $scale = math.Min $scale (div (float .) $image_width) -}}
+      {{- end -}}
+      {{- with $h -}}
+        {{- $scale = math.Min $scale (div (float .) $image_height) -}}
+      {{- end -}}
+      {{- $image_width = int (math.Round (mul $image_width $scale)) -}}
+      {{- $image_height = int (math.Round (mul $image_height $scale)) -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{/*  Return mobile image, 1x/2x/3x  */}}
+  {{- with $mobile_size -}}
+    {{- $image_mobile = partial "func/GetCloudflareSrc.html" (dict "cloudflare" $cloudflare_mobile "size" .) -}}
+    {{- with $mobile_size_2x -}}
+      {{- $image_mobile_2x = partial "func/GetCloudflareSrc.html" (dict "cloudflare" $cloudflare_mobile "size" .) -}}
+    {{- end -}}
+    {{- with $mobile_size_3x -}}
+      {{- $image_mobile_3x = partial "func/GetCloudflareSrc.html" (dict "cloudflare" $cloudflare_mobile "size" .) -}}
+    {{- end -}}
+  {{- end -}}
+
+{{- end -}}
+
+{{- return dict
+  "image_desktop" $image_desktop
+  "image_desktop_2x" $image_desktop_2x
+  "image_mobile" $image_mobile
+  "image_mobile_2x" $image_mobile_2x
+  "image_mobile_3x" $image_mobile_3x
+  "image_width" $image_width
+  "image_height" $image_height
+  -}}
