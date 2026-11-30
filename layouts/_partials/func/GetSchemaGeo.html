@@ -1,16 +1,17 @@
 {{/* GetSchemaGeo
      Convert an address object into a schema.org GeoCoordinates.
 
-     Two pin shapes coexist, because admin/fields/address.yml picks one per CMS
-     (see its $pin): a coordinates object for most of them, a GeoJSON string
-     under `location` for Decap, Netlify and Sveltia. The explicit object is
-     read directly — lat and lng leave no room for an axis mix up — and the
-     GeoJSON string goes through func/GetMarker.html, which normalizes it to
-     the [lat, lng] order the maps consume.
+     Two pin shapes coexist, because the admin picks one per CMS (see
+     admin/func/GetPinField.html): a GeoJSON string under `location` from the map widget,
+     and a coordinates object for CloudCannon, Pages CMS and Tina CMS, which
+     have none. The explicit object is read directly, as lat and lng leave no
+     room for an axis mix up, and the GeoJSON string goes through
+     func/GetMarker.html, which normalizes it to the [lat, lng] order the maps
+     consume.
 
      Params: {map} an address object carrying .coordinates or .location.
 
-     Returns: map, the GeoCoordinates node — or false when there is no pin.
+     Returns: map, the GeoCoordinates node, or false when there is no pin.
 */}}
 {{- $geo := false -}}
 
