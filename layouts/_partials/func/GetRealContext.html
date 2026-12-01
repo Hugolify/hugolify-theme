@@ -6,6 +6,8 @@
   itself lives in the matching page of the target section, or in the matching
   entry of the data collection of the same name when the section is kept in
   data rather than in content. Content wins, data is the fallback.
+  The other *_statutes (jobs_statutes) are filled from the persons_statutes
+  taxonomy the same way, its term pages holding the content.
 
   - . (page) the term, the target section is read from the taxonomy name
   - . (map) "page" the term and "section" the target section, to force it
@@ -29,9 +31,11 @@
     "_expertises" "expertises"
     "_places" "places"
     "_sectors" "sectors"
-    "_awards" "awards" -}}
+    "_awards" "awards"
+    "_statutes" "persons_statutes" -}}
   {{- range $taxonomy, $target := $sections -}}
-    {{- if or (eq $page.Section $taxonomy) (hasSuffix $page.Section $taxonomy) -}}
+    {{/* persons_statutes is a target, its own terms stand for nothing else */}}
+    {{- if and (ne $page.Section $target) (or (eq $page.Section $taxonomy) (hasSuffix $page.Section $taxonomy)) -}}
       {{- $section = $target -}}
     {{- end -}}
   {{- end -}}
