@@ -1,0 +1,44 @@
+{{- /*
+  GetMenu
+  The menu of the current language, from a file of data/menu/, cleared of its
+  empty links.
+
+  A CMS may save a link left blank (Pages CMS opens a new menu file with an
+  empty item), and a site may ship a menu file whose lists are still empty:
+  neither should print an empty item, an empty list or the wrapper of a menu
+  holding nothing. A link is kept when it has a title, a URL or links of its
+  own, which are cleared the same way.
+
+  Params:
+    . (map) the data of the menu, e.g. hugo.Data.menu.header.primary: one key
+            per language, or the menu itself on a monolingual site
+
+  Returns: the menu (map) with its `links` cleared, or false when no link is
+  left.
+*/ -}}
+
+{{- $menu := . -}}
+{{- with index . (partial "func/GetLanguage.html").name -}}
+  {{- $menu = . -}}
+{{- end -}}
+
+{{- $links := slice -}}
+{{- if reflect.IsMap $menu -}}
+  {{- range $menu.links -}}
+    {{- $children := slice -}}
+    {{- range .links -}}
+      {{- if or .title .url -}}
+        {{- $children = $children | append . -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if or .title .url $children -}}
+      {{- $links = $links | append (merge . (dict "links" $children)) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $result := false -}}
+{{- with $links -}}
+  {{- $result = merge $menu (dict "links" .) -}}
+{{- end -}}
+{{- return $result -}}

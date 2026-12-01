@@ -1,8 +1,4 @@
-{{- $menu := hugo.Data.menu.social -}}
-{{- with index $menu (partial "func/GetLanguage.html").name -}}
-  {{- $menu = . -}}
-{{- end -}}
-{{- with $menu }}
+{{- with partial "func/GetMenu.html" hugo.Data.menu.social }}
   <ul class="nav nav-social">
     {{- range .links }}
       <li class="{{ lower (safeHTML .title) }}">

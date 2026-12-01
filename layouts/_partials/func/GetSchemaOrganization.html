@@ -220,10 +220,10 @@
   {{- else -}}
     {{- /* The social menu lists the firm's own profiles, same_as its other
            pages on the web. */ -}}
-    {{- $menu := dict -}}
-    {{- with hugo.Data.menu -}}{{- with .social -}}{{- $menu = . -}}{{- end -}}{{- end -}}
-    {{- with index $menu (partial "func/GetLanguage.html").name -}}{{- $menu = . -}}{{- end -}}
-    {{- $socials := $menu.links | default slice -}}
+    {{- $socials := slice -}}
+    {{- with hugo.Data.menu -}}
+      {{- with partial "func/GetMenu.html" .social -}}{{- $socials = .links -}}{{- end -}}
+    {{- end -}}
     {{- with $contact.socials -}}{{- $socials = $socials | append . -}}{{- end -}}
     {{- range partial "func/GetSchemaValues.html" $datas.same_as -}}
       {{- $socials = $socials | append (dict "url" .) -}}

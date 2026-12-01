@@ -1,9 +1,5 @@
 {{- $currentPage := .RelPermalink -}}
-{{- $menu := hugo.Data.menu.primary -}}
-{{- with index $menu (partial "func/GetLanguage.html").name -}}
-  {{- $menu = . -}}
-{{- end -}}
-{{- with $menu }}
+{{- with partial "func/GetMenu.html" hugo.Data.menu.primary }}
   <ul class="nav nav-primary">
     {{ range .links }}
       {{- $hasChildren := false -}}
