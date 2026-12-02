@@ -10,9 +10,13 @@
           {{ partial "commons/cta-group.html" (dict "ctas" .) }}
         {{- end }}
       {{- end }}
-      {{- $partials := printf "blocks/templates/%s/more.html" .type -}}
-      {{- if templates.Exists ( printf "_partials/%s" $partials ) -}}
-        {{- partial $partials . -}}
+      {{- /* The link to the whole section only when the block asks for it:
+             a footing of its own does not. */ -}}
+      {{- if .show_more -}}
+        {{- $partials := printf "blocks/templates/%s/more.html" .type -}}
+        {{- if templates.Exists ( printf "_partials/%s" $partials ) -}}
+          {{- partial $partials . -}}
+        {{- end -}}
       {{- end -}}
     {{- with $container }}</div>{{ end }}
   </footer>
