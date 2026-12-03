@@ -110,10 +110,12 @@ form:
     email: 'e.g. email@domain.com'
     firstname: John
     lastname: Doe
+    max_size: 'Maximum size: {{ . }} MB'
     pattern: 'Expected format: {{ . }}'
     tel: 'e.g. +1 718 123 4567'
     url: 'e.g. https://www.domain.com'
   lastname: Lastname
+  max_size: 'This file is larger than the {{ . }} MB limit.'
   message: Message
   name: Name
   organization: Organization

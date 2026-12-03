@@ -110,10 +110,12 @@ form:
     email: 'Exemple : email@domaine.com'
     firstname: Antoine
     lastname: Dupont
+    max_size: 'Taille maximale : {{ . }} Mo'
     pattern: 'Format attendu : {{ . }}'
     tel: 'Exemple : +33 6 12 34 56 78'
     url: 'Exemple : https://www.domaine.com'
   lastname: Nom de famille
+  max_size: 'Ce fichier dépasse la taille maximale de {{ . }} Mo.'
   message: Message
   name: Nom
   organization: Organisation
