@@ -20,7 +20,11 @@
   {{ end }}
 {{ end }}
 
-<figure class="gauge js-gauge">
+{{/* --gauge-progress: the share of the circle the arc covers, 0 to 100, for the
+     styling module to weigh its animation duration by the distance to draw.
+     Rounded to 2 decimals: the division above leaves float noise (3.5000000000000004). */}}
+{{ $share := div (math.Round (mul (math.Min 100 (math.Max 0 $progress)) 100)) 100 }}
+<figure class="gauge js-gauge" style="--gauge-progress: {{ $share }}">
   <svg role="img" viewBox="0 0 36 36"{{ if $color }} class="{{ $color }}"{{ end }}>
     <path class="circle-bg"
       d="M18 2.0845
