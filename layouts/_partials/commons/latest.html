@@ -1,6 +1,16 @@
 {{- $limit := .limit | default 3 -}}
 {{- with .section -}}
   {{- $section := . -}}
+  {{- /* The site, or a theme, sets how many items a section's latest list
+         shows with params.<section>.latest.limit: it wins over the limit the
+         section module passes. */ -}}
+  {{- with (index site.Params $section) -}}
+    {{- with .latest -}}
+      {{- with .limit -}}
+        {{- $limit = int . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
   {{- $pages := first $limit ( ( where site.RegularPages "Section" $section ).ByDate.Reverse ) -}}
   {{- if gt ($pages | len) 0 -}}
     {{- $title := i18n (printf "%s.latest" $section) | default (i18n "pages.latest") -}}
