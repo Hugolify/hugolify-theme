@@ -1,9 +1,25 @@
+{{- /* The heading of a list that can be filtered: its title and the filter
+       button. A hero carrying a title already holds the h1 of the page
+       (func/HasHero): the heading then names the list in an h2, or keeps the
+       button alone when the hero shows that same title, as it does when
+       hero.fallback fills it. */ -}}
 {{- $partialFilter := printf "%s/filters/button" .section -}}
 {{- with .context }}
+  {{- $title := .Title -}}
+  {{- $level := 1 -}}
+  {{- if partial "func/HasHero" . -}}
+    {{- $level = 2 -}}
+    {{- if eq (partial "func/GetHero" .).title $title -}}
+      {{- $title = "" -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $button := partial $partialFilter . -}}
+  {{- if or $title (strings.TrimSpace $button) }}
 <header class="heading heading-filter" {{- partial "func/SetAnim.html" (dict "element" "heading") }}>
-  {{- with .Title }}
-    <h1 {{- if and site.Params.search.enable site.Params.search.sort }} data-pagefind-sort="heading"{{ end }}>{{ partial "func/PrepareHTML.html" . }}</h1>
+  {{- with $title }}
+    <h{{ $level }} {{- if and (eq $level 1) site.Params.search.enable site.Params.search.sort }} data-pagefind-sort="heading"{{ end }}>{{ partial "func/PrepareHTML.html" . }}</h{{ $level }}>
   {{ end -}}
-  {{ partial $partialFilter . }}
+  {{ $button }}
 </header>
+  {{- end }}
 {{ end -}}

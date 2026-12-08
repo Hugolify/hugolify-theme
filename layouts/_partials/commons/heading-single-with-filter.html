@@ -3,12 +3,24 @@
 {{- $partialFilter := printf "%s/filters/button" .section -}}
 {{- $context := .context -}}
 
-<header class="heading heading-filter"{{ partial "func/SetAnim.html" (dict "element" "heading") }}>
+{{- /* A term, or a taxonomy, opens on the hero of its section (the modules'
+       hero-single.html and hero.html): when that hero carries a title, it holds
+       the h1 of the page and the heading names the term in an h2. The section's
+       hero stays out of the search index (commons/hero.html), so the h2 gives
+       the page its title in the results. */ -}}
+{{- $level := 1 -}}
+{{- with site.GetPage $section -}}
+  {{- if partial "func/HasHero" . -}}
+    {{- $level = 2 -}}
+  {{- end -}}
+{{- end -}}
+
+<header class="heading heading-filter" {{- partial "func/SetAnim.html" (dict "element" "heading") }}>
   {{- with site.GetPage $section }}
   <p class="surtitle">
     <a href="{{ .Permalink }}" class="back">{{ i18n $i18nAll }}</a>
   </p>
-  {{ end -}}
-  <h1 {{- if and site.Params.search.enable site.Params.search.sort }} data-pagefind-sort="heading"{{ end }}>{{ partial "func/GetRealTitle" $context }}</h1>
+  {{- end }}
+  <h{{ $level }} {{- if and site.Params.search.enable site.Params.search.sort }} data-pagefind-sort="heading"{{ end }} {{- if and (eq $level 2) site.Params.search.enable }} data-pagefind-meta="title"{{ end }}>{{ partial "func/GetRealTitle" $context }}</h{{ $level }}>
   {{ partial $partialFilter $context }}
 </header>

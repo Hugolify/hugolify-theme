@@ -4,6 +4,15 @@
 {{- $i18nTitle := printf "%s.list_person" .section -}}
 {{- $partialFilter := printf "%s/filters/button" .section -}}
 
+{{- /* The page of a person opens on the hero of the section, as a term does:
+       see commons/heading-single-with-filter.html */ -}}
+{{- $level := 1 -}}
+{{- with site.GetPage $section -}}
+  {{- if partial "func/HasHero" . -}}
+    {{- $level = 2 -}}
+  {{- end -}}
+{{- end -}}
+
 <header class="heading heading-filter"{{ partial "func/SetAnim.html" (dict "element" "heading") }}>
   {{- with site.GetPage $section }}
     <p class="surtitle">
@@ -15,7 +24,7 @@
     {{- if not .File -}}
       {{- $title = $title | humanize -}}
     {{- end -}}
-    <h1 {{- if and site.Params.search.enable site.Params.search.sort }} data-pagefind-sort="heading"{{ end }}>{{ i18n $i18nTitle (dict "Person" $title) }}</h1>
+    <h{{ $level }} {{- if and site.Params.search.enable site.Params.search.sort }} data-pagefind-sort="heading"{{ end }} {{- if and (eq $level 2) site.Params.search.enable }} data-pagefind-meta="title"{{ end }}>{{ i18n $i18nTitle (dict "Person" $title) }}</h{{ $level }}>
   {{ end }}
   {{ partial $partialFilter .context }}
 </header>
