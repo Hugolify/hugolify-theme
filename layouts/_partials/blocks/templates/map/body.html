@@ -1,21 +1,21 @@
-{{- $show_places := .show_places | default false -}}
+{{/* Map block body.
 
-{{- if $show_places }}
-  {{/*  Show all places with coordinates  */}}
-  {{- $partial := "func/GetMarkers.html" -}}
-  {{- if templates.Exists (printf "_partials/%s" $partial) }}
-    {{- $markers := partial $partial (where site.RegularPages "Section" "places") -}}
-    {{- with $markers -}}
-      {{ partial "commons/map.html" (dict "location" .) }}
-    {{- end -}}
+     The markers come from the places that have a pin (show_places, see
+     func/GetMarkers.html in hugolify-theme-places), from a list of pins typed
+     in the block (markers) or from the pin of the block itself (location or
+     coordinates), the last two through func/GetMarkersFromList.html. With
+     several markers, the map fits its view to them and ignores the zoom.
+*/}}
+{{- $markers := false -}}
+
+{{- if .show_places -}}
+  {{- if templates.Exists "_partials/func/GetMarkers.html" -}}
+    {{- $markers = partial "func/GetMarkers.html" (where site.RegularPages "Section" "places") -}}
   {{- end -}}
 {{- else -}}
-  {{- if or .location .coordinates }}
-    {{- $marker := partial "func/GetMarker.html" . -}}
-    {{- $zoom := .zoom -}}
-    {{- $marker_hidden := .marker_hidden | default false -}}
-    {{ with $marker }}
-      {{ partial "commons/map.html" (dict "location" (slice .) "zoom" $zoom "marker_hidden" $marker_hidden) }}
-    {{ end }}
-  {{ end }}
-{{ end -}}
+  {{- $markers = partial "func/GetMarkersFromList.html" (.markers | default (slice .)) -}}
+{{- end -}}
+
+{{- with $markers }}
+  {{ partial "commons/map.html" (dict "location" . "zoom" $.zoom "marker_hidden" $.marker_hidden) }}
+{{- end -}}
