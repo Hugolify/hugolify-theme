@@ -11,7 +11,8 @@
      them: func/GetSchemaImage.html reads both.
 
      The featured image carries the @id func/GetSchemaWebPage.html gives the
-     primary image of the page, so both copies merge back into one. An image
+     primary image of the page, so both copies merge back into one; without
+     one, the share image (seo.image) does, as it stands in there. An image
      of the list repeating one already there is left out.
 
      Params: {map}
@@ -30,7 +31,15 @@
 {{- $images := slice -}}
 {{- $urls := slice -}}
 
-{{- with partial "func/GetSchemaImage.html" $page.Params.image -}}
+{{- /* The primary image the way func/GetSchemaWebPage.html picks it: the
+       featured image, the share image standing in for a page without one. */ -}}
+{{- $primary := partial "func/GetSchemaImage.html" $page.Params.image -}}
+{{- if not $primary -}}
+  {{- with $page.Params.seo -}}
+    {{- $primary = partial "func/GetSchemaImage.html" .image -}}
+  {{- end -}}
+{{- end -}}
+{{- with $primary -}}
   {{- $images = $images | append (merge . (dict "@id" (printf "%s#primaryimage" $page.Permalink))) -}}
   {{- $urls = $urls | append .url -}}
 {{- end -}}

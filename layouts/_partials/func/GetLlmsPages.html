@@ -1,9 +1,9 @@
 {{/* GetLlmsPages
      A page and the pages under it, as the text /llms-full.txt appends to its
      body (see commons/llms.html): for each page, its title, its URL, its
-     description and its Markdown source, shortcodes left unrendered. Not
-     .Plain, which flattens headings and code blocks onto one line and keeps
-     HTML entities.
+     description, its Markdown source, shortcodes left unrendered, and the
+     text of its blocks (func/GetBlocksText.html). Not .Plain, which flattens
+     headings and code blocks onto one line and keeps HTML entities.
 
      Pages follow the sidebar (nav/sidebarmenu.html): .Pages in its default
      order, weight then date, each section before its children. A page with
@@ -16,7 +16,12 @@
      Returns: string
 */}}
 {{- $text := "" -}}
-{{- $body := strings.TrimSpace .RawContent -}}
+{{- /* The text of the blocks follows the body, as the page shows them: a
+       page built from blocks has no body at all. */ -}}
+{{- $body := slice -}}
+{{- with strings.TrimSpace .RawContent -}}{{- $body = $body | append . -}}{{- end -}}
+{{- with partial "func/GetBlocksText.html" . -}}{{- $body = $body | append . -}}{{- end -}}
+{{- $body = delimit $body "\n\n" -}}
 {{- if and $body (ne .Params.noIndex true) (not .Sitemap.Disable) -}}
   {{- $text = printf "\n\n---\n\n# %s\n\nSource: %s\n" .Title .Permalink -}}
   {{- with strings.TrimSpace .Description -}}

@@ -9,10 +9,10 @@
      Event on an event page), or what a listing is about (the expertise
      behind a taxonomy term).
 
-     The name follows head/seo.html without the site suffix, a taxonomy term
-     going through func/GetRealContext.html for its translated title; the
-     description takes seo.description over the page description, and the
-     site one on the home page.
+     The name follows head/seo.html without the site suffix, seo.title over
+     the title, see func/GetSeoTitle.html; the description takes
+     seo.description over the page description, and the site one on the home
+     page.
 
      Params: {map}
        page       (page) the page.
@@ -30,13 +30,12 @@
 {{- $about := .about | default false -}}
 
 {{- $language := partial "func/GetLanguage.html" $page.Language -}}
-{{- $real := partial "func/GetRealContext.html" $page -}}
 
 {{- $node := dict
   "@type" $type
   "@id" (printf "%s#webpage" $page.Permalink)
   "url" $page.Permalink
-  "name" (partial "func/PrepareData.html" $real.Title)
+  "name" (partial "func/PrepareData.html" (partial "func/GetSeoTitle.html" $page))
   "inLanguage" $language.locale
   "isPartOf" (dict "@id" (printf "%s#website" site.Home.Permalink))
 -}}

@@ -3,17 +3,21 @@
      case study, a documentation page, a publication.
 
      Carries what Google reads on an article — headline, image, dates, author
-     — and ties it to the page it is the main entity of. Its word count adds
+     — and ties it to the page it is the main entity of. Its headline is the
+     title of the title tag, see func/GetSeoTitle.html. Its word count adds
      the text of the blocks to the Markdown body, see func/GetBlocksText.html.
 
      The authors and the publisher default to the organization behind the
      site, referenced by @id with the name and logo a reader of the node
-     alone needs. A module adds
-     what its own taxonomies say (articleSection, keywords, about) by merging
-     into the result.
+     alone needs. A module adds what its own taxonomies say (articleSection,
+     keywords, about) by merging into the result.
 
-     The image is the page's primary image, under the same @id
-     func/GetSchemaWebPage.html gives it, so both copies merge back into one.
+     Its images are every one that shows the article, for Google to pick the
+     best: the primary image of the page first, under the same @id
+     func/GetSchemaWebPage.html gives it so both copies merge back into one,
+     then the share image, the images a module keeps beside them, and those
+     of the figure, images and gallery blocks (func/GetBlocksImages.html).
+     See func/GetSchemaImages.html.
 
      Params: {map}
        page      (page) the page.
@@ -21,6 +25,8 @@
                  NewsArticle, ScholarlyArticle… Defaults to Article.
        author    (map or slice) optional, the author node(s), compact.
        publisher (map) optional, the publisher node, compact.
+       images    (slice) optional, the images a module keeps in a list
+                 beside the featured one, image objects or bare sources.
 
      Returns: map, the Article node.
 */}}
@@ -37,7 +43,7 @@
 {{- $node := dict
   "@type" $type
   "@id" (printf "%s#article" $page.Permalink)
-  "headline" (partial "func/PrepareData.html" $page.Title)
+  "headline" (partial "func/PrepareData.html" (partial "func/GetSeoTitle.html" $page))
   "url" $page.Permalink
   "mainEntityOfPage" (dict "@id" (printf "%s#webpage" $page.Permalink))
   "inLanguage" $language.locale
@@ -49,8 +55,20 @@
   {{- $node = merge $node (dict "description" (partial "func/PrepareData.html" .)) -}}
 {{- end -}}
 
-{{- with partial "func/GetSchemaImage.html" $page.Params.image -}}
-  {{- $node = merge $node (dict "image" (merge . (dict "@id" (printf "%s#primaryimage" $page.Permalink)))) -}}
+{{- $images := slice -}}
+{{- with $page.Params.seo -}}
+  {{- with .image -}}{{- $images = $images | append . -}}{{- end -}}
+{{- end -}}
+{{- with .images -}}
+  {{- range cond (reflect.IsSlice .) . (slice .) -}}
+    {{- $images = $images | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- range partial "func/GetBlocksImages.html" $page -}}
+  {{- $images = $images | append . -}}
+{{- end -}}
+{{- with partial "func/GetSchemaImages.html" (dict "page" $page "images" $images) -}}
+  {{- $node = merge $node (dict "image" (cond (eq (len .) 1) (index . 0) .)) -}}
 {{- end -}}
 
 {{- with partial "func/GetSchemaDate.html" $page.PublishDate -}}
