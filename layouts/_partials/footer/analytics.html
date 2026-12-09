@@ -14,7 +14,8 @@ build with an explicit `errorf` instead of an opaque template error. An empty
 block (`{}`) is ignored: an empty map is falsy in Go templates.
 
 Each partial handles its own consent: Google Analytics, Meta Pixel and Matomo
-with `cookies: true` wait for CookieConsent, the others are cookieless.
+with `cookies: true` wait for CookieConsent, Matomo with `cookies: consent`
+switches from cookieless to cookies on it, the others are cookieless.
 
 Docs: https://www.hugolify.io/docs/getting-started/analytics/
 */}}

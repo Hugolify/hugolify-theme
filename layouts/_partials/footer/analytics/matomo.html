@@ -6,7 +6,7 @@ Configuration (/config/_default/params.yaml):
     matomo:
       url: "https://matomo.example.com" # required
       site_id: "1"                      # required
-      cookies: false                    # optional — false (default): cookieless (disableCookies); true: loads after CookieConsent "analytics" consent (requires cookie_banner.enable + cookieconsent.enable + analytics)
+      cookies: false                    # optional — false (default): cookieless (disableCookies); true: loads after CookieConsent "analytics" consent; consent: cookieless, switches to cookies after CookieConsent "analytics" consent (true and consent require cookie_banner.enable + cookieconsent.enable + analytics)
 
 Docs: https://www.hugolify.io/docs/getting-started/analytics/#matomo
 */}}
@@ -17,10 +17,28 @@ Docs: https://www.hugolify.io/docs/getting-started/analytics/#matomo
   {{- errorf "Missing Matomo 'site_id' configuration. See https://www.hugolify.io/docs/getting-started/analytics/#matomo" }}
 {{- end }}
 {{- $u := printf "%s/" (strings.TrimSuffix "/" .url) }}
-{{- if not .cookies }}
+{{- $cookieconsent := and site.Params.cookie_banner.enable site.Params.cookie_banner.cookieconsent.enable site.Params.cookie_banner.cookieconsent.analytics }}
+{{- $consent := eq .cookies "consent" }}
+{{- if or (not .cookies) $consent }}
 <script>
   var _paq = window._paq = window._paq || [];
+  {{- if $consent }}
+    {{- /* Cookieless until Matomo is accepted in CookieConsent. A consent given on
+    an earlier page is read from its cookie before the first hit: a hit sent with
+    cookies disabled deletes _pk_id, and the visitor would come back as new. */}}
+  if (!(function() {
+    try {
+      var cc = document.cookie.match(/(?:^|;\s*)cc_cookie=([^;]+)/);
+      return JSON.parse(decodeURIComponent(cc[1])).services.analytics.indexOf('Matomo') > -1;
+    } catch (e) {
+      return false;
+    }
+  })()) {
+    _paq.push(['requireCookieConsent']);
+  }
+  {{- else }}
   _paq.push(['disableCookies']);
+  {{- end }}
   _paq.push(['trackPageView']);
   _paq.push(['enableLinkTracking']);
   (function() {
@@ -32,7 +50,16 @@ Docs: https://www.hugolify.io/docs/getting-started/analytics/#matomo
     s.parentNode.insertBefore(g,s);
   })();
 </script>
-{{- else if and site.Params.cookie_banner.enable site.Params.cookie_banner.cookieconsent.enable site.Params.cookie_banner.cookieconsent.analytics }}
+  {{- if and $consent $cookieconsent }}
+    {{- /* Consent mode: CookieConsent switches the running tracker; withdrawal deletes the _pk_ cookies */}}
+<script type="text/plain" data-category="analytics" data-service="Matomo">
+  _paq.push(['setCookieConsentGiven']);
+</script>
+<script type="text/plain" data-category="analytics" data-service="!Matomo">
+  _paq.push(['forgetCookieConsentGiven']);
+</script>
+  {{- end }}
+{{- else if $cookieconsent }}
   {{- /* Cookie mode: block enabled by CookieConsent after consent in the "analytics" category */}}
 <script type="text/plain" data-category="analytics" data-service="Matomo">
   var _paq = window._paq = window._paq || [];
@@ -54,7 +81,8 @@ Docs: https://www.hugolify.io/docs/getting-started/analytics/#matomo
 
   CookieConsent.eraseCookies(/^_pk_/);
 </script>
-{{- else }}
-  {{- /* cookies: true but CookieConsent mode not active -> not supported, see docs */}}
-  {{- warnf "Matomo 'cookies: true' requires CookieConsent mode (cookie_banner.enable + cookieconsent.enable + analytics). See https://www.hugolify.io/docs/getting-started/cookie-consent/" }}
+{{- end }}
+{{- if and .cookies (not $cookieconsent) }}
+  {{- /* CookieConsent mode not active: cookies: true loads nothing, consent stays cookieless, see docs */}}
+  {{- warnf "Matomo 'cookies: %v' requires CookieConsent mode (cookie_banner.enable + cookieconsent.enable + analytics). See https://www.hugolify.io/docs/getting-started/cookie-consent/" .cookies }}
 {{- end }}
