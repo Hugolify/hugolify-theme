@@ -1,0 +1,68 @@
+{{/* GetTexts
+     The editorial texts of a value read from the front matter, a block or a
+     part of one, in reading order: what a reader of the page sees as prose,
+     as written, Markdown included.
+
+     A string counts under the keys the block templates print as text:
+     surtitle, title, summary (the question of a FAQ item), quote, text and
+     legend. A map gives its heading first, then its own texts in that order,
+     then what it nests, by key: the quote before its author, the heading of
+     a block before its items.
+
+     Some keys are never read, as what they hold is no prose: cta and ctas
+     (the label of a button), ui (the look of a block), chart (its data),
+     options (the choices of a form field) and hiddens (the hidden fields of
+     a form). A media, a map with a src, only gives its legend: the title of
+     a logo stands for its alt text.
+
+     Params: (any) a map, a slice, or a value; a bare value gives nothing, as
+             it comes with no key.
+
+     Returns: slice of strings, empty when there is none.
+*/}}
+{{- $texts := slice -}}
+{{- $keys := slice "surtitle" "title" "summary" "quote" "text" "legend" -}}
+{{- $skip := slice "heading" "cta" "ctas" "ui" "chart" "options" "hiddens" -}}
+
+{{- if reflect.IsMap . -}}
+  {{- if .src -}}
+    {{- with .legend -}}
+      {{- $texts = $texts | append (string .) -}}
+    {{- end -}}
+  {{- else -}}
+    {{- with .heading -}}
+      {{- range partial "func/GetTexts.html" . -}}
+        {{- $texts = $texts | append . -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- $map := . -}}
+    {{- range $keys -}}
+      {{- with index $map . -}}
+        {{- /* A number written as a title (a year) is a text too; a map
+               under a text key is walked below. */ -}}
+        {{- if not (or (reflect.IsMap .) (reflect.IsSlice .) (eq (printf "%T" .) "bool")) -}}
+          {{- $texts = $texts | append (string .) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- range $key, $value := $map -}}
+      {{- if and (not (in $skip $key)) (or (reflect.IsMap $value) (reflect.IsSlice $value)) -}}
+        {{- range partial "func/GetTexts.html" $value -}}
+          {{- $texts = $texts | append . -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- else if reflect.IsSlice . -}}
+  {{- range . -}}
+    {{- if or (reflect.IsMap .) (reflect.IsSlice .) -}}
+      {{- range partial "func/GetTexts.html" . -}}
+        {{- $texts = $texts | append . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return $texts -}}

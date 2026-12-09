@@ -3,9 +3,12 @@
      case study, a documentation page, a publication.
 
      Carries what Google reads on an article — headline, image, dates, author
-     — and ties it to the page it is the main entity of. The authors and the
-     publisher default to the organization behind the site, referenced by @id
-     with the name and logo a reader of the node alone needs. A module adds
+     — and ties it to the page it is the main entity of. Its word count adds
+     the text of the blocks to the Markdown body, see func/GetBlocksText.html.
+
+     The authors and the publisher default to the organization behind the
+     site, referenced by @id with the name and logo a reader of the node
+     alone needs. A module adds
      what its own taxonomies say (articleSection, keywords, about) by merging
      into the result.
 
@@ -57,7 +60,9 @@
   {{- $node = merge $node (dict "dateModified" .) -}}
 {{- end -}}
 
-{{- with $page.WordCount -}}
+{{- /* The Markdown body and the blocks: a case study, a page built from
+       blocks, has no body at all. */ -}}
+{{- with add $page.WordCount (countwords (partial "func/GetBlocksText.html" $page)) -}}
   {{- $node = merge $node (dict "wordCount" .) -}}
 {{- end -}}
 
