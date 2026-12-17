@@ -2,5 +2,7 @@
 {{- $index := site.GetPage (printf "/%s" $section) -}}
 {{- with $index }}
   {{- $i18n := printf "%s.more" $section -}}
-  <a href="{{ .Permalink }}" class="btn">{{ i18n $i18n | default (i18n "more") }}</a>
+  <div class="cta">
+    <a href="{{ .Permalink }}" class="btn">{{ i18n $i18n | default (i18n "more") }}</a>
+  </div>
 {{ end -}}
