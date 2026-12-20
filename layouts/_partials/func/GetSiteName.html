@@ -1,0 +1,20 @@
+{{/* GetSiteName
+     The name of the site, the same wherever it is printed: after the title of
+     every page (head/seo.html, `Page title | Site name`), as og:site_name
+     (head/opengraph.html), as the alt or the text of the logo
+     (commons/logo.html), as the name of the WebSite in the structured data
+     (commons/schema.html). hugolify-admin reads it too, to measure the title
+     of a page against what is left of the title tag.
+
+     The title of data/seo.yml, edited in the admin as the site name and
+     translated, else params.title, else the title of the site.
+
+     Not about the organization behind the site, which names itself in
+     func/GetSchemaOrganization.html.
+
+     Returns: string, prepared (plain text).
+*/}}
+{{- $name := site.Title -}}
+{{- with site.Params.title -}}{{- $name = . -}}{{- end -}}
+{{- with partial "func/GetSeoData.html" "title" -}}{{- $name = . -}}{{- end -}}
+{{- return partial "func/PrepareData.html" $name -}}

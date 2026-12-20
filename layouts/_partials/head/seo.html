@@ -1,47 +1,17 @@
 {{- $staticDir := "static" -}}
 {{- $staticDirImages := (printf "%s/assets/images" $staticDir) -}}
-{{- $lang := (partial "func/GetLanguage.html").name }}
-{{- $dataSeo := hugo.Data.seo }}
 
 {{/*  TITLE  */}}
-{{- $seoTitle := site.Title -}}
-{{- if hugo.IsMultilingual -}}
-  {{- with index $dataSeo $lang -}}
-    {{- with .title -}}
-      {{- $seoTitle = . -}}
-    {{- end -}}
-  {{- end -}}
-{{- else -}}
-  {{- with $dataSeo.title -}}
-    {{- $seoTitle = . -}}
-  {{- else -}}
-    {{- with index $dataSeo $lang -}}
-      {{- with .title -}}
-        {{- $seoTitle = . -}}
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-{{- end -}}
-{{- $seoTitle = partial "func/PrepareData.html" $seoTitle -}}
+{{/*  `Page title | Site name`, the site name being the one of the logo and the
+      structured data, see func/GetSiteName.html.  */}}
 {{- $title := partial "func/PrepareData.html" (partial "func/GetRealTitle.html" .) -}}
 {{- with .Params.seo.title -}}
   {{- $title = partial "func/PrepareData.html" . -}}
 {{- end -}}
-{{- $seoTitle = printf "%s | %s" $title $seoTitle -}}
+{{- $seoTitle := printf "%s | %s" $title (partial "func/GetSiteName.html") -}}
 
 {{/*  DESCRIPTION  */}}
-{{- $seoDescription := "" -}}
-{{- if hugo.IsMultilingual -}}
-  {{- with index $dataSeo $lang -}}
-    {{- with .description -}}
-      {{- $seoDescription = . -}}
-    {{- end -}}
-  {{- end -}}
-{{- else -}}
-  {{- with $dataSeo.description -}}
-    {{- $seoDescription = . -}}
-  {{- end -}}
-{{- end -}}
+{{- $seoDescription := partial "func/GetSeoData.html" "description" -}}
 {{- with .Description -}}
   {{- $seoDescription = . -}}
 {{- end -}}
@@ -61,16 +31,8 @@
 {{- else if os.FileExists (printf "%s/share.jpg" $staticDirImages) -}}
   {{- $seoImageSrc = "/assets/images/share.jpg" -}}
 {{- end -}}
-{{- if hugo.IsMultilingual -}}
-  {{- with index $dataSeo $lang -}}
-    {{- with .image -}}
-      {{- $seoImageSrc = . -}}
-    {{- end -}}
-  {{- end -}}
-{{- else -}}
-  {{- with $dataSeo.image -}}
-    {{- $seoImageSrc = . -}}
-  {{- end -}}
+{{- with partial "func/GetSeoData.html" "image" -}}
+  {{- $seoImageSrc = . -}}
 {{- end -}}
 {{/*  The featured image stands in for data/seo except on the home page, and seo.image wins
       over both: a seo map holding only a title must not drop the featured image.  */}}

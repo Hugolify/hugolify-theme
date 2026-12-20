@@ -2,7 +2,7 @@
 {{- $lazy := .lazy | default false -}}
 {{- $file := printf "static%s" $logo -}}
 {{- $exists := and $logo (os.FileExists $file) -}}
-{{- $name := partial "func/PrepareData.html" (partial "func/GetSeoData.html" "title" | default site.Title) -}}
+{{- $name := partial "func/GetSiteName.html" -}}
 {{/* The link is named by what the logo shows: the site name, as image alt or as text.
      The title only adds where it leads, without repeating the name. */}}
 <a class="logo" href="{{ site.Home.Permalink }}" title="{{ i18n "navigation.home" }}">

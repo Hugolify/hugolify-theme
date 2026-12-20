@@ -28,17 +28,14 @@
        them stays a single entity anchored on the baseURL. */ -}}
 {{- $url := site.Home.Permalink -}}
 
-{{- $name := site.Title -}}
-{{- with site.Params.title -}}{{- $name = . -}}{{- end -}}
-{{- with partial "func/GetSeoData.html" "title" -}}{{- $name = . -}}{{- end -}}
-
-{{- with $name -}}
+{{- with partial "func/GetSiteName.html" -}}
+  {{- $name := . -}}
   {{- $organization := partial "func/GetSchemaOrganization.html" (dict "compact" (not $.IsHome)) -}}
 
   {{- $website := dict
     "@type" "WebSite"
     "@id" (printf "%s#website" $url)
-    "name" (partial "func/PrepareData.html" $name)
+    "name" $name
     "url" $url
     "inLanguage" $language.locale
     "publisher" (dict "@id" (index $organization "@id"))
