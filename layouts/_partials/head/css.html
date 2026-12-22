@@ -9,15 +9,19 @@
     params.css.preload: true                      → adds <link rel="preload">
     params.css.print: true                        → loads sass/print.sass, sass/print.scss or css/print.css with media="print"
     params.animation: true                        → animation "true" in the hugo:vars namespace of Sass, "false" without it
+    params.cookie_banner.enable + .cookieconsent.enable: true → cookieconsent "true" in the hugo:vars namespace, "false" without
 */}}
 {{- $params := .Site.Params -}}
 
 {{/*  Sass variables, read with @use "hugo:vars": the style module leaves out
-      the animation rules when the site has no animation. A string, as a Go
-      bool breaks the variables Hugo writes for Dart Sass  */}}
-{{- $sassVars := dict "animation" "false" -}}
+      the rules of a feature the site does not use (animation, CookieConsent).
+      Strings, as a Go bool breaks the variables Hugo writes for Dart Sass  */}}
+{{- $sassVars := dict "animation" "false" "cookieconsent" "false" -}}
 {{- if $params.animation -}}
-  {{- $sassVars = dict "animation" "true" -}}
+  {{- $sassVars = merge $sassVars (dict "animation" "true") -}}
+{{- end -}}
+{{- if and $params.cookie_banner.enable $params.cookie_banner.cookieconsent.enable -}}
+  {{- $sassVars = merge $sassVars (dict "cookieconsent" "true") -}}
 {{- end -}}
 
 {{/* --- Main stylesheet --- */}}
