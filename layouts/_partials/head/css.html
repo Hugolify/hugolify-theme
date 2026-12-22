@@ -8,8 +8,17 @@
     params.css.postcss: "postcss/design-system"  → directory containing postcss.config.js (default: project root)
     params.css.preload: true                      → adds <link rel="preload">
     params.css.print: true                        → loads sass/print.sass, sass/print.scss or css/print.css with media="print"
+    params.animation: true                        → animation "true" in the hugo:vars namespace of Sass, "false" without it
 */}}
 {{- $params := .Site.Params -}}
+
+{{/*  Sass variables, read with @use "hugo:vars": the style module leaves out
+      the animation rules when the site has no animation. A string, as a Go
+      bool breaks the variables Hugo writes for Dart Sass  */}}
+{{- $sassVars := dict "animation" "false" -}}
+{{- if $params.animation -}}
+  {{- $sassVars = dict "animation" "true" -}}
+{{- end -}}
 
 {{/* --- Main stylesheet --- */}}
 
@@ -18,6 +27,7 @@
   "targetPath"      "assets/css/main.css"
   "enableSourceMap" (not hugo.IsProduction)
   "includePaths"    (slice "node_modules")
+  "vars"            $sassVars
 ) -}}
 
 {{/*  PostCSS — config directory (default: project root) */}}
@@ -75,6 +85,7 @@
     "targetPath"      "assets/css/print.css"
     "enableSourceMap" (not hugo.IsProduction)
     "includePaths"    (slice "node_modules")
+    "vars"            $sassVars
   ) -}}
 
   {{/*  CSS pipeline  */}}
