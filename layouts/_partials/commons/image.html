@@ -2,12 +2,29 @@
 
 {{/* DOM Params  */}}
 {{- $alt := .alt | default "" -}}
+{{/* The title attribute of the image, such as the title of a Markdown image (_markup/render-image.html) */}}
+{{- $title := .title | default false -}}
 {{- $lazy := .lazy | default true -}}
 {{- $class := .class | default false -}}
 {{- $picture_class := .picture_class | default false -}}
+{{/* Attributes of the <img> from the caller, such as the Markdown attributes of an image,
+     `{width=300 loading=eager}` (_markup/render-image.html). They win over the theme's own:
+     `loading` turns the lazy loading on or off, `sizes`, `decoding` and `fetchpriority` replace
+     the theme's values, `class` joins the class, a width or a height alone gets the other from the
+     ratio of the image (func/GetImageAttributesSize). Any other is written as is. src, srcset, alt
+     and title stay the theme's.
+     The width never picks the files: the CSS may display the image at another width, the design
+     system stretches the image of a figure to the figure (`figure img { width: 100% }`), so a
+     copy made for that width would be blurred. A lazy image gets sizes="auto", the width it is
+     displayed at; one loaded at once keeps the fixed sizes of the theme. */}}
+{{- $attributes := .attributes | default dict -}}
+{{- $managed := slice "src" "srcset" "sizes" "alt" "title" "width" "height" "loading" "class" -}}
+{{- with $attributes.loading }}{{ $lazy = eq (lower (string .)) "lazy" }}{{ end -}}
+{{- with $attributes.class }}{{ $class = trim (printf "%s %s" ($class | default "") (string .)) " " }}{{ end -}}
 
 {{/* Responsive Params (srcset width descriptors + sizes) */}}
 {{- $sizes := .sizes | default false -}}
+{{- with $attributes.sizes }}{{ $sizes = string . }}{{ end -}}
 {{/* Expand a shorthand CSV of per-breakpoint widths (e.g. "100vw, 50vw, 25vw") into a valid sizes
      attribute. A value already containing a media query "(…)" is passed through untouched. */}}
 {{- if and $sizes (not (strings.Contains $sizes "width")) (strings.Contains $sizes ",") -}}
@@ -137,6 +154,15 @@
   {{- $params = merge $imageParams $domParams -}}
 {{- end -}}
 
+{{/* Width and height of the <img>: the image's own, unless the attributes of the caller give them */}}
+{{- $width := false -}}
+{{- $height := false -}}
+{{- with $params -}}
+  {{- $size := partial "func/GetImageAttributesSize.html" (dict "width" .image_width "height" .image_height "attributes" $attributes) -}}
+  {{- $width = index $size 0 -}}
+  {{- $height = index $size 1 -}}
+{{- end -}}
+
 {{/* Display image  */}}
 {{- with $params }}
   {{- if .srcset }}
@@ -170,10 +196,12 @@
         {{ printf "srcset=%q" (delimit .srcset ", ") | safeHTMLAttr }}
         sizes="{{ $sizes }}"
         alt="{{ $alt }}"
-        {{- with .image_width }} width="{{ . }}"{{ end -}}
-        {{ with .image_height }} height="{{ . }}"{{ end -}}
-        {{ if $lazy }} loading="lazy" decoding="async"{{ else }} fetchpriority="high"{{ end -}}
-        {{ with $class }} class="{{ . }}"{{ end }}>
+        {{- with $title }} title="{{ . }}"{{ end }}
+        {{- with $width }} width="{{ . }}"{{ end -}}
+        {{ with $height }} height="{{ . }}"{{ end -}}
+        {{ if $lazy }} loading="lazy"{{ if not (isset $attributes "decoding") }} decoding="async"{{ end }}{{ else if not (isset $attributes "fetchpriority") }} fetchpriority="high"{{ end -}}
+        {{ with $class }} class="{{ . }}"{{ end }}
+        {{- range $k, $v := $attributes }}{{ if not (in $managed $k) }}{{ printf " %s=%q" $k (string $v | transform.HTMLEscape) | safeHTMLAttr }}{{ end }}{{ end }}>
     </picture>
   {{- else }}
   <picture
@@ -204,10 +232,12 @@
           safeHTMLAttr: Cloudinary transform URLs contain commas that srcset autoescaping would mangle. */}}
     <img src="{{ .image_desktop }}"
       {{- with .image_desktop_2x }} {{ printf "srcset=%q" (printf "%s, %s 2x" $params.image_desktop .) | safeHTMLAttr }}{{ end }} alt="{{ $alt }}"
-      {{- with .image_width }} width="{{ . }}"{{ end -}}
-      {{ with .image_height }} height="{{ . }}"{{ end -}}
-      {{ if $lazy }} loading="lazy" decoding="async"{{ else }} fetchpriority="high"{{ end -}}
-      {{ with $class }} class="{{ . }}"{{ end }}>
+      {{- with $title }} title="{{ . }}"{{ end }}
+      {{- with $width }} width="{{ . }}"{{ end -}}
+      {{ with $height }} height="{{ . }}"{{ end -}}
+      {{ if $lazy }} loading="lazy"{{ if not (isset $attributes "decoding") }} decoding="async"{{ end }}{{ else if not (isset $attributes "fetchpriority") }} fetchpriority="high"{{ end -}}
+      {{ with $class }} class="{{ . }}"{{ end }}
+      {{- range $k, $v := $attributes }}{{ if not (in $managed $k) }}{{ printf " %s=%q" $k (string $v | transform.HTMLEscape) | safeHTMLAttr }}{{ end }}{{ end }}>
   </picture>
   {{- end }}
 {{ end }}

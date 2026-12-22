@@ -1,0 +1,35 @@
+{{/* GetImageAttributesSize
+     The width and height of an <img>: the image's own, unless the attributes of the caller give
+     them, such as the Markdown attributes of an image (`{width=300}`, _markup/render-image.html).
+     Both given replace both. One alone, in pixels, gets the other from the ratio of the image, so
+     the browser still reserves its room; in another unit, or with no ratio known, the other is
+     left out.
+
+     Params:
+     - width, height: the image's own, or false
+     - attributes: map, the attributes of the caller
+     Returns: slice, the width and the height, each false when left out
+*/}}
+{{- $width := .width | default false -}}
+{{- $height := .height | default false -}}
+{{- $attributes := .attributes | default dict -}}
+{{- $attrWidth := string ($attributes.width | default "") -}}
+{{- $attrHeight := string ($attributes.height | default "") -}}
+{{- if or $attrWidth $attrHeight -}}
+  {{- $ratio := false -}}
+  {{- if and $width $height }}{{ $ratio = div (float $height) (float $width) }}{{ end -}}
+  {{- if and $attrWidth $attrHeight -}}
+    {{- $width = $attrWidth -}}
+    {{- $height = $attrHeight -}}
+  {{- else if $attrWidth -}}
+    {{- $width = $attrWidth -}}
+    {{- $height = false -}}
+    {{- if and $ratio (findRE `^\d+$` $attrWidth) }}{{ $height = int (math.Round (mul (float $attrWidth) $ratio)) }}{{ end -}}
+  {{- else -}}
+    {{- $height = $attrHeight -}}
+    {{- $width = false -}}
+    {{- if and $ratio (findRE `^\d+$` $attrHeight) }}{{ $width = int (math.Round (div (float $attrHeight) $ratio)) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return slice $width $height -}}

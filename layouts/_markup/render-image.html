@@ -1,0 +1,76 @@
+{{/*
+  Markdown images, `![alt](src "title")`, through the image pipeline of the theme
+  (commons/image.html), as with the `figure` shortcode: an asset of the project, a remote image or
+  the URL of an image provider gets its srcset, its size and lazy loading. Hugo's embedded hook,
+  where it applies, finds the file but serves it as is, at its full size.
+
+  - Within a paragraph, Hugo's default, the image is a <picture>, which a paragraph may hold, and
+    the title is its `title` attribute.
+  - Standalone, when the site sets `markup.goldmark.parser.wrapStandAloneImageWithinParagraph` to
+    false (.IsBlock), it is a <figure>, the title as its legend. A module cannot set that option
+    for the site: Hugo does not merge the `markup` config of a module.
+  - Markdown attributes, on the line under a standalone image when the site also sets
+    `markup.goldmark.parser.attribute.block` (`{.wide width=300 loading=eager}`): the class goes on
+    the figure, the others on the image, as commons/image.html reads them: `loading`, a width or a
+    height alone with the other from the ratio, `sizes`, any other attribute as is.
+  - An image of the page bundle (a page resource) comes first, as with Hugo's embedded hook, and
+    is served as is, with its size and the same attributes.
+  - An empty destination renders nothing.
+*/}}
+{{- with .Destination -}}
+  {{- $src := . -}}
+  {{- $alt := $.PlainText -}}
+  {{- $title := $.Title -}}
+  {{- $desktop := site.Params.image.desktop | default false -}}
+  {{- $mobile := site.Params.image.mobile_full | default false -}}
+  {{- $class := "" -}}
+  {{- $attributes := dict -}}
+  {{- range $k, $v := $.Attributes -}}
+    {{- if eq $k "class" }}{{ $class = string $v }}{{ else }}{{ $attributes = merge $attributes (dict $k $v) }}{{ end -}}
+  {{- end -}}
+  {{- $resource := false -}}
+  {{- $u := urls.Parse $src -}}
+  {{- if not (or $u.IsAbs (hasPrefix $src "//")) -}}
+    {{/* A local image is looked up by its path: a query or a fragment, which Hugo's embedded hook
+         puts back on the URL, means nothing to the processed copies */}}
+    {{- $src = strings.TrimPrefix "./" $u.Path -}}
+    {{- $resource = $.PageInner.Resources.Get $src -}}
+  {{- end -}}
+  {{- if $resource -}}
+    {{- $width := false -}}
+    {{- $height := false -}}
+    {{- if reflect.IsImageResourceProcessable $resource }}{{ $width = $resource.Width }}{{ $height = $resource.Height }}{{ end -}}
+    {{- $size := partial "func/GetImageAttributesSize.html" (dict "width" $width "height" $height "attributes" $attributes) -}}
+    {{- $lazy := true -}}
+    {{- with $attributes.loading }}{{ $lazy = eq (lower (string .)) "lazy" }}{{ end -}}
+    {{- if $.IsBlock }}<figure{{ with $class }} class="{{ . }}"{{ end }}>{{ end -}}
+    <img src="{{ $resource.RelPermalink }}" alt="{{ $alt }}"
+      {{- if not $.IsBlock }}{{ with $title }} title="{{ . }}"{{ end }}{{ with $class }} class="{{ . }}"{{ end }}{{ end }}
+      {{- with index $size 0 }} width="{{ . }}"{{ end }}
+      {{- with index $size 1 }} height="{{ . }}"{{ end }}
+      {{- if $lazy }} loading="lazy"{{ if not (isset $attributes "decoding") }} decoding="async"{{ end }}{{ else if not (isset $attributes "fetchpriority") }} fetchpriority="high"{{ end }}
+      {{- range $k, $v := $attributes }}{{ if not (in (slice "src" "srcset" "sizes" "alt" "title" "width" "height" "loading") $k) }}{{ printf " %s=%q" $k (string $v | transform.HTMLEscape) | safeHTMLAttr }}{{ end }}{{ end }}>
+    {{- if $.IsBlock }}{{ partial "commons/figcaption.html" (dict "legend" $title) }}</figure>{{ end -}}
+  {{- else if $.IsBlock -}}
+    {{- partial "commons/figure.html" (dict
+      "src" $src
+      "alt" $alt
+      "desktop" $desktop
+      "mobile" $mobile
+      "legend" $title
+      "figure_class" $class
+      "attributes" $attributes
+    ) -}}
+  {{- else -}}
+    {{- partial "commons/image.html" (dict
+      "src" $src
+      "alt" $alt
+      "desktop" $desktop
+      "mobile" $mobile
+      "title" $title
+      "class" $class
+      "attributes" $attributes
+    ) -}}
+  {{- end -}}
+{{- end -}}
+{{- /* chomp trailing newline */ -}}
