@@ -1,0 +1,9 @@
+{{- with partial "func/GetMenu.html" hugo.Data.menu.social }}
+  <ul class="nav nav-social">
+    {{- range .links }}
+      <li class="{{ lower (safeHTML .title) }}">
+        {{- partial "nav/link-with-icon.html" . -}}
+      </li>
+    {{- end }}
+  </ul>
+{{ end -}}

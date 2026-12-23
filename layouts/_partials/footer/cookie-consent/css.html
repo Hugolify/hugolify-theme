@@ -1,0 +1,24 @@
+{{/* CookieConsent stylesheet, until the visitor has made a choice (cc_cookie)
+
+  params.css.libs_layer: the cascade layer of the styling module for
+  third-party stylesheets, set by the module itself (hugolify-theme-design-system:
+  libs). The stylesheet is then imported in that layer, under the module's own
+  styles. Without it, a plain <link>, outside any layer: a module without
+  layers (hugolify-theme-bootstrap) would otherwise win over every rule of
+  the library.
+*/}}
+<script>
+  const cc = document.cookie.match(/cc_cookie=([^;]+)/);
+  if (!cc) {
+    {{- with site.Params.css.libs_layer }}
+    const css = document.createElement('style');
+    css.textContent = {{ printf "@import url('/assets/css/cookieconsent.css') layer(%s);" . }};
+    document.head.appendChild(css);
+    {{- else }}
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/assets/css/cookieconsent.css';
+    document.head.appendChild(link);
+    {{- end }}
+  }
+</script>

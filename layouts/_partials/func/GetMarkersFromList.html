@@ -1,0 +1,61 @@
+{{/* GetMarkersFromList
+     Turn a list typed in the content (the markers of a map block, or the
+     block itself as a list of one) into the markers commons/map.html reads,
+     as func/GetMarkers.html in hugolify-theme-places does from the pages of
+     the places.
+
+     Each entry carries the pin field of the CMS, a GeoJSON string under `location`
+     or a `coordinates` object with lat and lng (see admin/func/GetPinField.html),
+     brought to the [lat, lng] order of the map by func/GetMarker.html. Its
+     title, text and cta, all optional, fill the popup of its marker, as they
+     fill an item of a list block (see blocks/templates/datas/item/content.html)
+     and as the title, address and link of a place fill its own:
+
+       - title: Bordeaux
+         text: 12 rue Sainte-Catherine
+         cta:
+           text: Itinéraire
+           url: https://www.openstreetmap.org/directions?to=44.8425666,-0.5737107
+           link: true
+         coordinates:
+           lat: 44.8425666
+           lng: -0.5737107
+
+     An entry without a position is skipped.
+
+     Params: (slice) the entries.
+
+     Returns: string, the markers as JSON, or false when no entry has a position.
+*/}}
+{{- $markers := slice -}}
+
+{{- range $entry := . -}}
+  {{- with partial "func/GetMarker.html" $entry -}}
+    {{- $marker := dict "coordinates" (unmarshal .).coordinates -}}
+
+    {{- $popup := "" -}}
+    {{- with $entry.title -}}
+      {{- $popup = print "<p><strong>" (partial "func/PrepareHTML.html" .) "</strong></p>" -}}
+    {{- end -}}
+    {{- with $entry.text -}}
+      {{- $popup = print $popup (partial "commons/text.html" (dict "text" .)) -}}
+    {{- end -}}
+    {{- with $entry.cta -}}
+      {{- with partial "commons/cta.html" . -}}
+        {{- $popup = print $popup "<p>" . "</p>" -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $popup -}}
+      {{- $marker = merge $marker (dict "title" .) -}}
+    {{- end -}}
+
+    {{- $markers = $markers | append $marker -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $json := false -}}
+{{- with $markers -}}
+  {{- $json = jsonify . -}}
+{{- end -}}
+
+{{- return $json -}}

@@ -8,6 +8,17 @@ address:
   country: Country
   direction: How to go?
   street: Street
+availability:
+  BackOrder: On back order
+  Discontinued: Discontinued
+  InStock: In stock
+  LimitedAvailability: Limited stock
+  MadeToOrder: Made to order
+  OutOfStock: Out of stock
+  PreOrder: Available for pre-order
+  PreSale: Available for pre-sale
+  SoldOut: Sold out
+  starts: available on
 back: Back
 breadcrumb: Breadcrumb
 carousel:
@@ -92,17 +103,19 @@ filters:
 form:
   company: Company
   email: Email
-  error: 'Error: something wrong'
+  error: 'Something went wrong, please try again.'
   firstname: Firstname
   hint:
     accept: 'Accepted formats: {{ . }}'
     email: 'e.g. email@domain.com'
     firstname: John
     lastname: Doe
+    max_size: 'Maximum size: {{ . }} MB'
     pattern: 'Expected format: {{ . }}'
     tel: 'e.g. +1 718 123 4567'
     url: 'e.g. https://www.domain.com'
   lastname: Lastname
+  max_size: 'This file is larger than the {{ . }} MB limit.'
   message: Message
   name: Name
   organization: Organization
@@ -135,8 +148,9 @@ link:
 more: Read more
 navigation:
   close: Close
-  dropdown: Open submenu
-  home: '{{ .Title }}, go to home'
+  dropdown: 'Open{{ with .Title }} {{ . }}{{ end }} submenu'
+  home: Go to home
+  language: Choose another language
   main: Main navigation
   menu: Menu
 newsletter:
@@ -176,6 +190,8 @@ photo:
   one: Photo
   other: Photos
 previous: Previous
+price_valid_until: Price valid until
+rating: 'Rating: {{ .Value }} out of {{ .Max }}'
 reading_time:
   one: One minute to read
   other: '{{.}} minutes to read'

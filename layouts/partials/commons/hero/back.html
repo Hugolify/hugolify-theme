@@ -1,8 +1,0 @@
-{{- /* Only display the back link on pages nested below a section, not on the home page nor on top level pages */}}
-{{- $nested := false -}}
-{{- with .Parent -}}
-  {{- $nested = not .IsHome -}}
-{{- end -}}
-{{- if and site.Params.hero.back.enable $nested }}
-  {{ partialCached "commons/back.html" . }}
-{{- end }}

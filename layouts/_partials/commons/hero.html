@@ -1,0 +1,25 @@
+{{- /* Modules may hand another page as context (term pages show their
+       section's hero): that hero stays out of the index, it is indexed on its
+       own page and its h1 would title every term in the results. A map
+       context is built by the caller for the page being rendered. */ -}}
+{{- $searchAttr := partial "func/SetSearchBody.html" page -}}
+{{- if and (not (reflect.IsMap .)) (ne . page) -}}
+  {{- $searchAttr = partial "func/SetSearchIgnore.html" . -}}
+{{- end -}}
+{{- /* The hero params come from func/GetHero: the front matter's, completed
+       by the hero.fallback and hero.ui site params. Expose the page kind in
+       the hero context, which is rebound to those params. */ -}}
+{{- with merge (partial "func/GetHero" .) (dict "Parent" .Parent) -}}
+  {{- if or .title .text -}}
+    {{- $class := partial "func/GetHeroClasses" . -}}
+    <header class="{{ $class }}" {{- $searchAttr }} {{- partial "func/SetAnim.html" (dict "element" "hero") }}>
+      {{ partial "commons/hero/cover.html" . }}
+      <div class="container">
+        <div class="row">
+          {{ partial "commons/hero/content.html" . }}
+          {{ partial "commons/hero/media.html" . }}
+        </div>
+      </div>
+    </header>
+  {{- end -}}
+{{- end -}}

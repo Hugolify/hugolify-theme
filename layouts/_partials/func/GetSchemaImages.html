@@ -1,0 +1,56 @@
+{{/* GetSchemaImages
+     Every image of a page as schema.org ImageObjects, for the image property
+     of the node the page stands for: its featured image first, then the
+     images a module keeps in a list beside it.
+
+     Every module keeps that list under `images`, whatever shows it: figures
+     set full or half width (commons/images.html), or the realestates grid
+     opening a lightbox (commons/gallery.html), whose older listings still
+     hold it under `gallery`. Its items are image objects (src, alt, credit,
+     legend), or bare sources where the admin's gallery_simple field filled
+     them: func/GetSchemaImage.html reads both.
+
+     The featured image carries the @id func/GetSchemaWebPage.html gives the
+     primary image of the page, so both copies merge back into one; without
+     one, the share image (seo.image) does, as it stands in there. An image
+     of the list repeating one already there is left out.
+
+     Params: {map}
+       page   (page)  the page.
+       images (slice) optional, the list of images: image objects or bare
+                      sources. A single one is read as a list of one.
+
+     Returns: slice of ImageObject nodes, empty when the page has none.
+*/}}
+{{- $page := .page -}}
+{{- $list := .images | default slice -}}
+{{- if not (reflect.IsSlice $list) -}}
+  {{- $list = slice $list -}}
+{{- end -}}
+
+{{- $images := slice -}}
+{{- $urls := slice -}}
+
+{{- /* The primary image the way func/GetSchemaWebPage.html picks it: the
+       featured image, the share image standing in for a page without one. */ -}}
+{{- $primary := partial "func/GetSchemaImage.html" $page.Params.image -}}
+{{- if not $primary -}}
+  {{- with $page.Params.seo -}}
+    {{- $primary = partial "func/GetSchemaImage.html" .image -}}
+  {{- end -}}
+{{- end -}}
+{{- with $primary -}}
+  {{- $images = $images | append (merge . (dict "@id" (printf "%s#primaryimage" $page.Permalink))) -}}
+  {{- $urls = $urls | append .url -}}
+{{- end -}}
+
+{{- range $list -}}
+  {{- with partial "func/GetSchemaImage.html" . -}}
+    {{- if not (in $urls .url) -}}
+      {{- $images = $images | append . -}}
+      {{- $urls = $urls | append .url -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return $images -}}

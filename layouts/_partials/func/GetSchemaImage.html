@@ -1,0 +1,66 @@
+{{/* GetSchemaImage
+     Convert an image object into a schema.org ImageObject.
+
+     Reads the shape the CMS writes for every image on the site (see
+     admin/fields/image.yml): a source, an alternative text and a credit. The
+     source is not published as is: the CMS keeps the original, often several
+     thousand pixels wide, and a crawler fetches the file it is given. It goes
+     through the image pipeline at params.schema.image.size, as head/seo.html
+     does for og:image, so every provider resizes it its own way — WebP for a
+     Hugo asset, whose source is not even published. An SVG keeps its source,
+     and so does a file served from static/, which is not a resource: it is
+     supplied ready to publish. The URL is made absolute against the site when
+     it is not already. The legend an image of a list shows under it (see
+     commons/figcaption.html) becomes the caption, the alternative text
+     standing in without one, and the credit, written in Markdown in the CMS,
+     its plain text creditText.
+
+     Params: {map} an image object (src, alt, credit, legend) or (string) a
+             bare source, the shape data/seo.yml and seo.image use.
+
+     Returns: map, the ImageObject node — or false without a source.
+*/}}
+{{- $src := "" -}}
+{{- $alt := "" -}}
+{{- $credit := "" -}}
+{{- $legend := "" -}}
+{{- if reflect.IsMap . -}}
+  {{- with .src -}}{{- $src = . -}}{{- end -}}
+  {{- with .alt -}}{{- $alt = . -}}{{- end -}}
+  {{- with .credit -}}{{- $credit = . -}}{{- end -}}
+  {{- with .legend -}}{{- $legend = . -}}{{- end -}}
+{{- else if eq (printf "%T" .) "string" -}}
+  {{- $src = . -}}
+{{- end -}}
+
+{{- $image := false -}}
+{{- with $src -}}
+  {{- $url := . -}}
+  {{- with partial "func/GetImageParams.html" (dict
+    "file" .
+    "desktop_size" (site.Params.schema.image.size | default "1200x")
+  ) -}}
+    {{- with or .image_desktop_webp .image_desktop -}}
+      {{- $url = . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if hasPrefix $url "//" -}}
+    {{- $url = printf "https:%s" $url -}}
+  {{- else if not (hasPrefix $url "http") -}}
+    {{- $url = absURL $url -}}
+  {{- end -}}
+
+  {{- $image = dict
+    "@type" "ImageObject"
+    "url" $url
+    "contentUrl" $url
+  -}}
+  {{- with partial "func/PrepareData.html" ($legend | default $alt) -}}
+    {{- $image = merge $image (dict "caption" .) -}}
+  {{- end -}}
+  {{- with partial "func/PrepareData.html" (markdownify $credit) -}}
+    {{- $image = merge $image (dict "creditText" .) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return $image -}}

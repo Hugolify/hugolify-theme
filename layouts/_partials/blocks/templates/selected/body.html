@@ -1,0 +1,8 @@
+{{- if eq .ui.layout "list" }}
+  {{ partial "blocks/templates/selected/list.html" . }}
+{{/* A carousel needs two slides: a lone item falls back to the grid */}}
+{{- else if and (eq .ui.layout "carousel") (gt (len .items) 1) }}
+  {{ partial "blocks/templates/selected/carousel.html" . }}
+{{- else }}
+  {{ partial "blocks/templates/selected/grid.html" . }}
+{{- end }}

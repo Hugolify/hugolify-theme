@@ -1,0 +1,27 @@
+{{ $params := . | default false }}
+{{ $file := .file | default false }}
+{{ $responsive := .responsive | default false }}
+{{ $imageParams := false }}
+
+{{ with $file }}
+  {{- $provider := "hugo" -}}
+  {{- if or (in . "ucarecd.net") (in . "ucarecdn.com") -}}
+    {{- $provider = "uploadcare" -}}
+  {{- else if in . "cloudinary.com" -}}
+    {{- $provider = "cloudinary" -}}
+  {{- else if in . "images.unsplash.com" -}}
+    {{/*  Unsplash stock photos, hotlinked by Sveltia CMS, transformed by Imgix  */}}
+    {{- $provider = "unsplash" -}}
+  {{- else if in . "picsum.photos" -}}
+    {{/*  Lorem Picsum stock photos, hotlinked by Sveltia CMS, sized by their URL  */}}
+    {{- $provider = "picsum" -}}
+  {{- else if partial "func/GetCloudflareParams.html" (dict "file" .) -}}
+    {{/*  A zone where Cloudflare transforms images by URL (image.cloudflare), such as an R2 bucket  */}}
+    {{- $provider = "cloudflare" -}}
+  {{- end -}}
+  {{/*  Pick the strategy folder: responsive (srcset + sizes) or default (art-direction + DPR). */}}
+  {{- $mode := cond $responsive "responsive" "default" -}}
+  {{- $imageParams = partial (printf "commons/image/%s/%s.html" $mode $provider) $params -}}
+{{ end }}
+
+{{ return $imageParams }}

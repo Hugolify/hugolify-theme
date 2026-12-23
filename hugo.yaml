@@ -81,9 +81,12 @@ params:
       centered: true
       size: fullscreen
   form:
-    ajax: false # Set true to enable ajax form
-    netlify: true # Set false to disable Netlify Forms
-    action: false # Replace by action URL from https://fabform.io/, https://formspree.io/, https://kwesforms.com/ …
+    ajax: false # Set true to submit without leaving the page (loads the form script of the styling module)
+    netlify: true # Set false to disable Netlify Forms (a form block with its own action never uses it)
+    action: false # Replace by action URL from https://fabform.io/, https://formspree.io/, https://kwesforms.com/ … (a form block's action overrides it)
+    rows: 5 # Number of visible lines of the text areas
+    file:
+      max_size: 1 # Largest file a file field takes, in MB (1, 0.5…), false for no limit: stated in the field's hint, enforced by the form script of the styling module
   logo:
     header: '/assets/images/logo.svg'
     footer: '/assets/images/logo.svg'
@@ -140,12 +143,32 @@ params:
     cover:
       desktop: '1600x400'
       mobile: '360x400'
+      # home: # optional crops of the home hero, when it is taller (--hero-home-height)
+      #   desktop: '1600x800'
+      #   mobile: '360x480'
     desktop: '416x'
     mobile: '300x'
     sizes: calc(100vw - 3.5rem), calc(50vw - 3.5rem)
     back:
       enable: false # Set true to enable back button
+    # The hero of the pages whose front matter has none (or no title): built from the page's
+    # title, description and image, it carries the h1 in place of the in-page heading
+    fallback:
+      enable: false # Set true to open every page on a hero
+      # How the page's image sits in that hero, with the keys of hero > image in the front matter
+      image:
+        background: false # Set true to lay it behind the text, as a cover
+        darken: false # Set true to darken that cover, the text then turns light
+    # Defaults of each hero's ui (theme, align, vertical_align, darken), for what its front matter
+    # (hero > ui) leaves empty
+    ui:
+      theme: '' # e.g. dark
   image:
+    # Crop anchor of the filled images, when neither the image nor its block (blocks.<type>.image.crop)
+    # sets one. A Hugo anchor (smart, center, top… bottomright) or faces, translated for each provider
+    # by func/GetCropAnchor (smart: g_auto on Cloudinary, entropy on Unsplash); a provider's own value
+    # (smart_faces, g_auto:face, 30p,70p) also works.
+    crop: smart
     xlarge: '1600x'
     xsmall: '50x50'
     desktop: '856x'
@@ -167,13 +190,35 @@ params:
     # Max-width breakpoints (px) between tiers for a shorthand `sizes` CSV. "100vw, 50vw, 25vw" →
     # mobile (≤576) 100vw, tablet (≤1024) 50vw, desktop 25vw.
     sizes_breakpoints: [576, 1024]
+  # Avatars: the round portraits (picture_class avatar) of persons, authors and quote authors, the
+  # person filters included (mini_card of commons/filters/taxonomy). crop is their anchor, as
+  # image.crop (func/GetCropAnchor): faces keeps the face in the circle (smart on Hugo, which has
+  # no face detection); top was the fixed value before. The round images of awards or expertises
+  # are no portraits: they keep image.crop.
+  avatar:
+    crop: faces
+  # Videos a CDN hosts as uploaded, resized and compressed on the fly (see
+  # func/GetVideoSources.html): desktop, and mobile for the copy played below
+  # 768px, sizes as the images'. 'Wx' is the largest width, never enlarged past
+  # the uploaded one; 'WxH' a crop around the centre. A cover, whose box has
+  # another shape than the video, can get sizes of its own, e.g. a portrait crop
+  # on mobile: hero.cover.video and blocks.pushes.video (mobile: '480x640').
+  video:
+    desktop: '1920x'
+    mobile: '720x'
   # Social card built for og:image / twitter:image. 1200x630 (1.91:1) is the frame both
-  # Open Graph and Twitter summary_large_image crop to; crop is the fill anchor (Hugo
-  # anchor, Cloudinary gravity or Uploadcare offset depending on the provider).
+  # Open Graph and Twitter summary_large_image crop to; crop is the fill anchor, as
+  # image.crop (translated for each provider by func/GetCropAnchor).
   seo:
     image:
       size: '1200x630'
       crop: smart
+  # Images of the JSON-LD (ImageObject, video thumbnailUrl), resized by the image pipeline rather
+  # than published as uploaded: 1200px wide is what Google asks for its large previews. A width
+  # only, never a crop: a portrait stays a portrait.
+  schema:
+    image:
+      size: '1200x'
   # Generic images
   thumbnail:
     desktop: '414x177'
@@ -187,7 +232,6 @@ params:
   pages:
     thumbnail:
       desktop: '416x179'
-      desktop_large: '636x273'
       mobile: '300x129'
       scrollsnap: '240x103'
     image:

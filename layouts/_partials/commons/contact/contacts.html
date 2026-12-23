@@ -1,0 +1,49 @@
+{{- /*
+  Renders the contact details of a contact object as a list.
+
+  The lists of this folder (contacts.html, socials.html) own the <ul> and every
+  <li class="{type}">; the entry partials (phone, fax, email, vcard) render what
+  goes inside one entry, so a site can reuse them in a list of its own.
+
+  The vCard comes from an optional hook, `{type}/contact/vcard.html`, provided by
+  the module owning the content type of the page: it returns the vCard resource,
+  or false. The hook is only asked for the page's own contact details: a page
+  also renders this list in the cards of other pages (the persons of a place,
+  the places of a person), which must not get the vCard of the page.
+
+  @context {map} . The contact object.
+*/ -}}
+{{- if or .phone .fax .email }}
+{{- $contact := . }}
+{{- $vcard := false }}
+{{- with page }}
+  {{- if eq $contact .Params.contact }}
+    {{- $hook := printf "%s/contact/vcard.html" .Type }}
+    {{- if templates.Exists (printf "_partials/%s" $hook) }}
+      {{- $vcard = partial $hook . }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+<ul class="contact-list">
+  {{- with .phone }}
+    <li class="phone">
+      {{ partial "commons/contact/phone.html" . }}
+    </li>
+  {{- end }}
+  {{- with .fax }}
+    <li class="fax">
+      {{ partial "commons/contact/fax.html" . }}
+    </li>
+  {{- end }}
+  {{- with .email }}
+    <li class="email">
+      {{ partial "commons/contact/email.html" . }}
+    </li>
+  {{- end }}
+  {{- with $vcard }}
+    <li class="vcard">
+      {{- partial "commons/contact/vcard.html" . -}}
+    </li>
+  {{- end }}
+</ul>
+{{- end }}

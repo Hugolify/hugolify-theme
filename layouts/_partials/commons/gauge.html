@@ -1,0 +1,42 @@
+{{ $value := .value }}
+{{ $prefix := .prefix }}
+{{ $suffix := .suffix }}
+
+{{ $progress := $value | float }}
+{{ $limit := .limit | default 100 | float }}
+{{ if ne $limit 100 }}
+  {{ $progress = mul (div $progress $limit) 100 }}
+{{ end }}
+
+{{ $show_color := .show_color }}
+{{ $color := false }}
+{{ if $show_color }}
+  {{ if ge $value 90 }}
+    {{ $color = "pass" }}
+  {{ else if ge $value 50 }}
+    {{ $color = "average" }}
+  {{ else }}
+    {{ $color = "fail" }}
+  {{ end }}
+{{ end }}
+
+{{/* --gauge-progress: the share of the circle the arc covers, 0 to 100, for the
+     styling module to weigh its animation duration by the distance to draw.
+     Rounded to 2 decimals: the division above leaves float noise (3.5000000000000004). */}}
+{{ $share := div (math.Round (mul (math.Min 100 (math.Max 0 $progress)) 100)) 100 }}
+<figure class="gauge js-gauge" style="--gauge-progress: {{ $share }}">
+  <svg role="img" viewBox="0 0 36 36"{{ if $color }} class="{{ $color }}"{{ end }}>
+    <path class="circle-bg"
+      d="M18 2.0845
+        a 15.9155 15.9155 0 0 1 0 31.831
+        a 15.9155 15.9155 0 0 1 0 -31.831"
+    />
+    <path class="circle"
+      stroke-dasharray="{{ $progress }}, 100"
+      d="M18 2.0845
+        a 15.9155 15.9155 0 0 1 0 31.831
+        a 15.9155 15.9155 0 0 1 0 -31.831"
+    />
+  </svg>
+  <figcaption role="progressbar" aria-valuenow="{{ $value }}" aria-valuemin="0" aria-valuemax="{{ $limit }}">{{ $prefix }}{{ $value }}{{ $suffix }}</figcaption>
+</figure>

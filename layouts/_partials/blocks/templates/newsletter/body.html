@@ -1,0 +1,37 @@
+{{- $index := .index -}}
+{{- $form := .form | default false -}}
+
+{{- with $form }}
+  {{- $placeholder := i18n "newsletter.placeholder" -}}
+  {{- $label := i18n "newsletter.label" -}}
+  {{- /* `button` is the legacy key, kept as a fallback for existing content */ -}}
+  {{- $submit := .submit | default .button | default (i18n "newsletter.button") -}}
+  <form action="{{ .url }}" method="post" id="newsletter-form-{{ $index }}" class="newsletter js-newsletter-form">
+    {{ range .hiddens }}
+      <input type="hidden" value="{{ .value }}" name="{{ .name }}">
+    {{ end }}
+    <div class="row">
+      <input type="email" name="EMAIL" placeholder="{{ $placeholder }}" aria-label="{{ $label }}" required autocomplete="email">
+      <button class="btn" type="submit">{{ $submit }}</button>
+    </div>
+    {{- /* `name` and `value` are the provider's own (Brevo: OPT_IN / 1, Mailchimp: gdpr[ID] / Y),
+           so they go out as written, as in the form block */ -}}
+    {{- range $i, $checkbox := .checkboxes }}
+      {{- $args := dict
+        "id" (printf "newsletter-form-%d-checkbox-%d" $index $i)
+        "type" "checkbox"
+        "name" .name
+        "value" .value
+        "label" .label
+        "required" .required
+      }}
+      <div class="form-check">
+        {{ partial "commons/form/input.html" $args }}
+        {{ partial "commons/form/label.html" $args }}
+      </div>
+    {{- end }}
+    {{- /* Filled by the newsletter script with the provider's answer, which adds alert-success or alert-danger,
+           and turns the role into alert on an error (RGAA 7.5.2) */}}
+    <div class="alert js-newsletter-message" role="status" tabindex="-1" hidden></div>
+  </form>
+{{ end -}}

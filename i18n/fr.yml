@@ -8,8 +8,19 @@ address:
   country: Pays
   direction: Comment y aller ?
   street: Rue
+availability:
+  BackOrder: En réapprovisionnement
+  Discontinued: Plus commercialisé
+  InStock: En stock
+  LimitedAvailability: Stock limité
+  MadeToOrder: Fabriqué à la commande
+  OutOfStock: Rupture de stock
+  PreOrder: En précommande
+  PreSale: En prévente
+  SoldOut: Épuisé
+  starts: disponible le
 back: Retour
-breadcrumb: fil d’Arianne
+breadcrumb: fil d’Ariane
 carousel:
   carousel: Carrousel
   first: Aller à la première diapositive
@@ -92,17 +103,19 @@ filters:
 form:
   company: Société
   email: Email
-  error: 'Erreur : Il y a un problème'
+  error: 'Une erreur est survenue, merci de réessayer.'
   firstname: Prénom
   hint:
     accept: 'Formats acceptés : {{ . }}'
-    email: 'Example : email@domaine.com'
+    email: 'Exemple : email@domaine.com'
     firstname: Antoine
     lastname: Dupont
+    max_size: 'Taille maximale : {{ . }} Mo'
     pattern: 'Format attendu : {{ . }}'
-    tel: 'Example : +33 6 12 34 56 78'
-    url: 'Example : https://www.domaine.com'
+    tel: 'Exemple : +33 6 12 34 56 78'
+    url: 'Exemple : https://www.domaine.com'
   lastname: Nom de famille
+  max_size: 'Ce fichier dépasse la taille maximale de {{ . }} Mo.'
   message: Message
   name: Nom
   organization: Organisation
@@ -135,8 +148,9 @@ link:
 more: En savoir plus
 navigation:
   close: Fermer
-  dropdown: Ouvrir le sous-menu
-  home: '{{ .Title }}, aller à l’accueil'
+  dropdown: 'Ouvrir le sous-menu{{ with .Title }} {{ . }}{{ end }}'
+  home: Aller à l’accueil
+  language: Choisir une autre langue
   main: Navigation principale
   menu: Menu
 newsletter:
@@ -176,6 +190,8 @@ photo:
   one: Photo
   other: Photos
 previous: Précédent
+price_valid_until: Prix valable jusqu’au
+rating: 'Note : {{ .Value }} sur {{ .Max }}'
 reading_time:
   one: Une minute de lecture
   other: '{{.}} minutes de lecture'

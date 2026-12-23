@@ -1,0 +1,31 @@
+{{/* GetBlocksText
+     The text of the blocks of a page, as plain text: what a page built from
+     blocks says, where .Plain and .WordCount only read its Markdown body.
+
+     The blocks are read in page order, each for its editorial texts (see
+     func/GetTexts.html), rendered from Markdown the way the blocks render
+     them, then stripped of their tags. A block that lists other pages
+     (latest, selected) only gives its own heading: the pages it lists are no
+     text of this one. The blocks without a type are skipped, as
+     blocks/range.html skips them.
+
+     Rendering Markdown has a cost: a caller reading it more than once per
+     page caches it, keyed by the page, e.g.
+     partialCached "func/GetBlocksText.html" . .RelPermalink
+
+     Params: (page) the page.
+
+     Returns: string, the texts separated by a blank line; empty when the
+              page has no block, or no text in its blocks.
+*/}}
+{{- $texts := slice -}}
+{{- range .Params.blocks -}}
+  {{- if and (reflect.IsMap .) .type -}}
+    {{- range partial "func/GetTexts.html" . -}}
+      {{- with partial "func/PrepareData.html" (markdownify .) | strings.TrimSpace -}}
+        {{- $texts = $texts | append . -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return delimit $texts "\n\n" -}}

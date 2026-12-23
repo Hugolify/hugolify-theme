@@ -1,0 +1,18 @@
+{{/* GetSeoTitle
+     The title a page gives search engines, without the site name
+     head/seo.html adds after it: its seo.title, else its title, the
+     translated one of the page a taxonomy term stands for (see
+     func/GetRealContext.html).
+
+     The structured data names the page and its article with it, so the
+     name a search engine reads in the graph is the one of the title tag.
+
+     Params: (page) the page.
+
+     Returns: string, as written: the caller prepares it.
+*/}}
+{{- $title := (partial "func/GetRealContext.html" .).Title -}}
+{{- with .Params.seo -}}
+  {{- with .title -}}{{- $title = . -}}{{- end -}}
+{{- end -}}
+{{- return $title -}}

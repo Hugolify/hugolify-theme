@@ -1,0 +1,52 @@
+{{/* GetPaginator
+     The pager of a list, sized by params.<type>.pagerSize when its type sets
+     one, by the site-wide pagination.pagerSize otherwise. A term lists the
+     pages of another type (the persons of an expertise, the posts of a
+     category…): without a size of its own, it takes the size of their type.
+
+     Hugo builds the pager of a page once, on the first call: every later call,
+     nav/pagination.html among them, gets that same pager back whatever it asks
+     for. So the list asks for it here, before anything else does.
+
+     Params: (page) the list page, paginated on its own pages,
+       or (dict)
+         page:  the list page.
+         pages: the collection to paginate in their place, once sorted,
+                filtered or grouped (page.Pages or page.PagesGroup).
+
+     Returns: page.Pager
+*/}}
+{{- $page := . -}}
+{{- $pages := false -}}
+{{- $hasPages := false -}}
+{{- if reflect.IsMap . -}}
+  {{- $page = .page -}}
+  {{- $pages = .pages -}}
+  {{- $hasPages = isset . "pages" -}}
+{{- end -}}
+{{- /* A term on a nested taxonomy repeats the pages of its child terms. */ -}}
+{{- if and (not $hasPages) (eq $page.Kind "term") -}}
+  {{- $pages = partialCached "func/GetTermPages.html" $page $page -}}
+  {{- $hasPages = true -}}
+{{- end -}}
+
+{{- /* The site-wide size cannot be read from a template: Hugo applies it
+       itself when no size is passed. */ -}}
+{{- $size := (index site.Params $page.Type).pagerSize -}}
+{{- if and (not $size) (eq $page.Kind "term") -}}
+  {{- range first 1 $page.Pages -}}
+    {{- $size = (index site.Params .Type).pagerSize -}}
+  {{- end -}}
+{{- end -}}
+{{- $pager := false -}}
+{{- if and $hasPages $size -}}
+  {{- $pager = $page.Paginate $pages $size -}}
+{{- else if $hasPages -}}
+  {{- $pager = $page.Paginate $pages -}}
+{{- else if $size -}}
+  {{- $pager = $page.Paginator $size -}}
+{{- else -}}
+  {{- $pager = $page.Paginator -}}
+{{- end -}}
+
+{{- return $pager -}}

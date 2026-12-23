@@ -1,0 +1,136 @@
+{{/*  Default image (fixed sizes, art direction) — Hugo image processing.
+
+      Used by commons/image.html when the responsive mode is off: no `sizes` nor `widths` given, and
+      an eager image (lazy: false, e.g. the hero), a distinct mobile source (src_mobile) or a small
+      image whose requested width is below image.responsive_min_width (320 by default).
+      Each requested size (desktop, mobile) gives its own file, retina comes as 2x/3x density
+      variants, the mobile one is served under (max-width: 576px).
+      The srcset + sizes variant (browser picks the width) is in ../responsive/.
+
+      Hugo: files built at build time, a WebP <source> for each; an SVG is served as-is.
+      A remote image no provider reads is downloaded first (func/GetImageResource); one Hugo
+      cannot get or process is served as is, from its URL.
+*/}}
+{{/*  Get params  */}}
+{{- $file := .file -}}
+{{- $file_mobile := .file_mobile -}}
+{{- $desktop_size := .desktop_size -}}
+{{- $desktop_size_2x := .desktop_size_2x -}}
+{{- $mobile_size := .mobile_size -}}
+{{- $mobile_size_2x := .mobile_size_2x -}}
+{{- $mobile_size_3x := .mobile_size_3x -}}
+{{- $crop := partial "func/GetCropAnchor.html" (dict "crop" .crop "provider" "hugo") -}}
+{{- $filter := .filter -}}
+{{- $hint := .hint -}}
+
+{{/*  Get ressource  */}}
+{{- $image := false -}}
+{{- $image_sm := false -}}
+{{- with $file -}}
+  {{- $image = partial "func/GetImageResource.html" . -}}
+  {{- if $file_mobile -}}
+    {{- $image_sm = partial "func/GetImageResource.html" $file_mobile -}}
+  {{- end -}}
+  {{/*  The mobile source falls back on the desktop one, missing or not given  */}}
+  {{- if not $image_sm -}}
+    {{- $image_sm = $image -}}
+  {{- end -}}
+{{- end -}}
+
+{{/*  Return params  */}}
+{{- $image_desktop := false -}}
+{{- $image_desktop_webp := false -}}
+{{- $image_desktop_webp_2x := false -}}
+{{- $image_mobile := false -}}
+{{- $image_mobile_2x := false -}}
+{{- $image_mobile_3x := false -}}
+{{- $image_mobile_webp := false -}}
+{{- $image_mobile_webp_2x := false -}}
+{{- $image_mobile_webp_3x := false -}}
+{{- $image_width := false -}}
+{{- $image_height := false -}}
+
+{{- if $image -}}
+
+  {{- if strings.HasSuffix $file "svg" }}
+    
+    {{/*  Return SVG  */}}
+    {{- $fileAssets := print "/assets/" .file -}}
+    {{- $fileDimensions := partial "func/GetImageDimensions.html" (dict "context" . "file" $fileAssets) -}}
+    {{- $image_desktop = $image.RelPermalink -}}
+    {{- $image_width = index $fileDimensions 0 -}}
+    {{- $image_height = index $fileDimensions 1 -}}
+  
+  {{- else -}}
+
+    {{/*  Return desktop image  */}}
+    {{- if $desktop_size -}}
+
+      {{- $process := partial "func/GetHugoProcess.html" (dict "fill" (partial "func/isCrop.html" $desktop_size) "crop" $crop "filter" $filter "hint" $hint) -}}
+      {{- $image_desktop = $image.Process (printf "%s %s" $process $desktop_size) -}}
+      {{- $image_desktop_webp = $image.Process (printf "%s %s webp" $process $desktop_size) -}}
+      {{/*  If desktop retina  */}}
+      {{- if $desktop_size_2x -}}
+        {{- $image_desktop_webp_2x = $image.Process (printf "%s %s webp" $process $desktop_size_2x) -}}
+        {{- $image_desktop_webp_2x = $image_desktop_webp_2x.RelPermalink -}}
+      {{- end -}}
+      {{/* Save */}}
+      {{- $image_width = $image_desktop.Width -}}
+      {{- $image_height = $image_desktop.Height -}}
+      {{- $image_desktop = $image_desktop.RelPermalink -}}
+      {{- $image_desktop_webp = $image_desktop_webp.RelPermalink -}}
+
+    {{- else -}}
+
+      {{/*  No size: the source size, never cropped  */}}
+      {{- $process := partial "func/GetHugoProcess.html" (dict "filter" $filter "hint" $hint) -}}
+      {{- $image_width = $image.Width -}}
+      {{- $image_height = $image.Height -}}
+      {{- $image_desktop = $image.RelPermalink -}}
+      {{- $image_desktop_webp = $image.Process (printf "%s %dx%d webp" $process $image_width $image_height) -}}
+      {{- $image_desktop_webp = $image_desktop_webp.RelPermalink -}}
+
+    {{- end -}}
+
+    {{/*  Return mobile image  */}}
+    {{- if $mobile_size -}}
+
+      {{- $process := partial "func/GetHugoProcess.html" (dict "fill" (partial "func/isCrop.html" $mobile_size) "crop" $crop "filter" $filter "hint" $hint) -}}
+      {{- $image_mobile =$image_sm.Process (printf "%s %s" $process $mobile_size) -}}
+      {{- $image_mobile_2x = $image_sm.Process (printf "%s %s" $process $mobile_size_2x) -}}
+      {{- $image_mobile_3x = $image_sm.Process (printf "%s %s" $process $mobile_size_3x) -}}
+      {{- $image_mobile_webp = $image_sm.Process (printf "%s %s webp" $process $mobile_size) -}}
+      {{- $image_mobile_webp_2x = $image_sm.Process (printf "%s %s webp" $process $mobile_size_2x) -}}
+      {{- $image_mobile_webp_3x = $image_sm.Process (printf "%s %s webp" $process $mobile_size_3x) -}}
+      {{/* Save */}}
+      {{- $image_mobile = $image_mobile.RelPermalink -}}
+      {{- $image_mobile_2x = $image_mobile_2x.RelPermalink -}}
+      {{- $image_mobile_3x = $image_mobile_3x.RelPermalink -}}
+      {{- $image_mobile_webp = $image_mobile_webp.RelPermalink -}}
+      {{- $image_mobile_webp_2x = $image_mobile_webp_2x.RelPermalink -}}
+      {{- $image_mobile_webp_3x = $image_mobile_webp_3x.RelPermalink -}}
+
+    {{- end -}}
+
+  {{- end -}}
+
+{{- else -}}
+
+  {{/*  Not found, not downloaded or not processable: the URL as is  */}}
+  {{- $image_desktop = $file -}}
+
+{{- end -}}
+
+{{- return dict
+  "image_desktop" $image_desktop 
+  "image_desktop_webp" $image_desktop_webp
+  "image_desktop_webp_2x" $image_desktop_webp_2x
+  "image_mobile" $image_mobile 
+  "image_mobile_2x" $image_mobile_2x 
+  "image_mobile_3x" $image_mobile_3x 
+  "image_mobile_webp" $image_mobile_webp 
+  "image_mobile_webp_2x" $image_mobile_webp_2x 
+  "image_mobile_webp_3x" $image_mobile_webp_3x 
+  "image_width" $image_width 
+  "image_height" $image_height
+  -}}

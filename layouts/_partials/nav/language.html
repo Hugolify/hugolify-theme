@@ -1,0 +1,47 @@
+{{/* nav/language
+     Language switcher rendered as a dropdown: the current language, then a link
+     to each other language labelled with its name (English, Français, ...).
+     Used by header/panel/content.html.
+
+     See nav/language-toggle for the bilingual variant, a single direct link
+     without a dropdown.
+
+     Context: the page. Reads .Page.Translations and hugo.Sites, one site per
+              language, which lists every language even where the page has
+              no translation: such a language links to its home page.
+     Each link carries lang and hreflang: its label is written in the language
+     it leads to.
+     Requires: the js-dropdown-toggle behaviour and the navigation.language
+               i18n key.
+     Renders nothing on a monolingual site.
+*/}}
+{{- if hugo.IsMultilingual }}
+  {{- $pageTrans := .Page.Translations -}}
+  {{- $current := partial "func/GetLanguage.html" -}}
+  <ul class="nav nav-language">
+    <li class="dropdown">
+      <a href="{{ .Page.Permalink }}">
+        {{- upper $current.name -}}
+      </a>
+      <button class="dropdown-toggle js-dropdown-toggle" type="button" aria-expanded="false">
+        <span class="visually-hidden">{{ i18n "navigation.language" }}</span>
+      </button>
+      <ul class="dropdown-menu">
+        {{- range hugo.Sites -}}
+          {{- $language := partial "func/GetLanguage.html" .Language -}}
+          {{- if ne $language.name $current.name -}}
+            {{- $url := .Home.Permalink -}}
+            {{- range $pageTrans -}}
+              {{- if eq (partial "func/GetLanguage.html" .Language).name $language.name -}}
+                {{- $url = .Permalink -}}
+              {{- end -}}
+            {{- end -}}
+            <li>
+              <a href="{{ $url }}" lang="{{ $language.locale }}" hreflang="{{ $language.locale }}">{{ $language.label }}</a>
+            </li>
+          {{ end -}}
+        {{- end -}}
+      </ul>
+    </li>
+  </ul>
+{{ end -}}

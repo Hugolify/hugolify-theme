@@ -1,0 +1,35 @@
+{{/* GetBlocksImages
+     The images the blocks of a page show as content, in page order: the
+     figure of a figure block, the images of an images block, the gallery
+     of a gallery block.
+
+     The images of other blocks are left out, as they stand for something
+     else than the page: the logo or the icon of an information, the photo
+     of the author of a quote, the thumbnail of a push, the illustration of
+     an editorial. The blocks without a type are skipped, as
+     blocks/range.html skips them.
+
+     Params: (page) the page.
+
+     Returns: slice of image objects (src, alt, credit, legend) or bare
+              sources, as written: the list func/GetSchemaImages.html reads.
+*/}}
+{{- $images := slice -}}
+{{- range .Params.blocks -}}
+  {{- if and (reflect.IsMap .) .type -}}
+    {{- $list := slice -}}
+    {{- if eq .type "figure" -}}
+      {{- with .figure -}}{{- $list = slice . -}}{{- end -}}
+    {{- else if eq .type "images" -}}
+      {{- with .images -}}{{- $list = . -}}{{- end -}}
+    {{- else if eq .type "gallery" -}}
+      {{- with .gallery -}}{{- $list = . -}}{{- end -}}
+    {{- end -}}
+    {{- if reflect.IsSlice $list -}}
+      {{- range $list -}}
+        {{- with . -}}{{- $images = $images | append . -}}{{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $images -}}

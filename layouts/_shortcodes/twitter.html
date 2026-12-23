@@ -1,0 +1,16 @@
+{{/*
+
+  `twitter` and `tweet`, the former names of Hugo's `x` shortcode, which Hugo removed in v0.156.0:
+  the content written with them, such as the `tweet` hugolify-admin wrote until March 2026, is
+  rendered by the `x` shortcode, with a warning to rename it.
+
+  @context
+    id    (string)
+    user  (string)
+
+  @example - Shortcode
+    {{< twitter user="some-user" id="123456789" >}}, now {{< x user="some-user" id="123456789" >}}
+
+*/}}
+{{- warnidf "shortcode-twitter" "%s: the %q shortcode is gone from Hugo, write {{< x user=%q id=%q >}} instead" .Position .Name (.Get "user") (.Get "id") -}}
+{{- template "_shortcodes/x.html" . -}}

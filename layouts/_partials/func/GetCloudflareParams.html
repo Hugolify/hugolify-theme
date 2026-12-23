@@ -1,0 +1,46 @@
+{{/* GetCloudflareParams
+     An image served from a zone where Cloudflare transforms images by URL, ready for its
+     variants. The zones are listed in image.cloudflare, by their public URL, such as the custom
+     domain of an R2 bucket (transformations enabled on that zone, /cdn-cgi/image/):
+     - zone: the scheme and host the variants are requested from
+     - source: the path of the image on that zone, escaped, its query kept
+     - crop: the crop anchor as a Cloudflare gravity (func/GetCropAnchor), empty for the center
+       (the Cloudflare default)
+     - quality: image.quality when a number (1 to 100, the other providers take keywords), else
+       false: the Cloudflare default (85) applies
+     - is_svg: an SVG, served as is
+
+     Param: dict { file (URL), crop (anchor, may be empty) }
+     Returns: dict, false when the URL is on none of the zones
+*/}}
+{{- $file := .file -}}
+{{- $params := false -}}
+
+{{- $zones := site.Params.image.cloudflare | default slice -}}
+{{- $zones = cond (reflect.IsSlice $zones) $zones (slice $zones) -}}
+{{- range $zones -}}
+  {{- if and (not $params) (hasPrefix $file (print (strings.TrimSuffix "/" .) "/")) -}}
+    {{- $url := urls.Parse $file -}}
+    {{- $source := strings.TrimPrefix "/" $url.EscapedPath -}}
+    {{- with $url.RawQuery -}}
+      {{- $source = printf "%s?%s" $source . -}}
+    {{- end -}}
+
+    {{- $quality := false -}}
+    {{- with site.Params.image.quality -}}
+      {{- if in (slice "int" "int64" "float64") (printf "%T" .) -}}
+        {{- $quality = . -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- $params = dict
+      "zone" (printf "%s://%s" $url.Scheme $url.Host)
+      "source" $source
+      "crop" (partial "func/GetCropAnchor.html" (dict "crop" $.crop "provider" "cloudflare"))
+      "quality" $quality
+      "is_svg" (strings.HasSuffix (lower $url.Path) ".svg")
+    -}}
+  {{- end -}}
+{{- end -}}
+
+{{- return $params -}}

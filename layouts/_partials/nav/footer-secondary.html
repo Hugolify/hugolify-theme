@@ -1,0 +1,6 @@
+{{- with partial "func/GetMenu.html" hugo.Data.menu.footer.secondary }}
+  <div>
+    {{- partial "nav/title.html" .title }}
+    {{- partial "nav/links.html" (dict "links" .links "name" "footer-secondary") }}
+  </div>
+{{ end -}}
