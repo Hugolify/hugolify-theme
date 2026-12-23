@@ -75,8 +75,10 @@
 
 {{/*  HTML output  */}}
 {{- with $css -}}
+  {{/*  The preload carries the stylesheet's integrity: the browser only reuses a
+        preloaded response whose integrity matches, else it downloads it again  */}}
   {{- if $params.css.preload }}
-  <link rel="preload" href="{{ .RelPermalink }}" as="style">
+  <link rel="preload" href="{{ .RelPermalink }}" as="style"{{ with .Data.Integrity }} integrity="{{ . }}"{{ end }}>
   {{- end }}
   <link rel="stylesheet" href="{{ .RelPermalink }}"{{ with .Data.Integrity }} integrity="{{ . }}"{{ end }} media="all">
 {{- end }}
