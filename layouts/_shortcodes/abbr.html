@@ -36,7 +36,7 @@
      language ($lang) or, when not set, of the current site language.
      Case-insensitive match; when found, the entry's "abbr" value is the
      canonical displayed text. */}}
-{{- $dataLang := or $lang site.Language.Lang -}}
+{{- $dataLang := or $lang (partial "func/GetLanguage.html").name -}}
 {{- if not $title -}}
   {{- with hugo.Data.abbr -}}
     {{- with index . $dataLang -}}
